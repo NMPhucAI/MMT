@@ -1,0 +1,27 @@
+# Mô hình Mối đe dọa (STRIDE) & Danh mục Kiểm tra Bảo mật ASVS (`THREATMODEL.md`)
+
+> *Tài liệu khung do Thành viên 3 chủ trì, Thành viên 1 & 2 đóng góp các kịch bản tấn công cục bộ trên Windows. Đảm bảo tối thiểu ≥ 8 mối đe dọa theo mục 5.F5.*
+
+## 1. Bảng Phân tích Mối đe dọa STRIDE (10 mối đe dọa trọng tâm)
+
+| Mã | Nhóm STRIDE | Kịch bản tấn công cụ thể | Thành phần bị ảnh hưởng | Biện pháp đối phó trong kiến trúc & mã nguồn | Giới hạn / Rủi ro còn lại |
+|---|---|---|---|---|---|
+| **T01** | **Elevation of Privilege / Tampering** | **Chính trẻ là người tấn công (Bắt buộc F5):** Trẻ mở Task Manager kết thúc Agent, sửa file cấu hình SQLite cục bộ, hoặc lùi đồng hồ Windows 3 tiếng để có thêm giờ chơi. | `OGK-Agent` trên Windows | Chạy tài khoản trẻ ở quyền Standard User (không thuộc `Administrators`); Service chạy `LocalSystem` có SCM Recovery tự bật lại; ACL thư mục `ProgramData\OGK` chỉ `SYSTEM/Admins` được ghi; dùng `time.monotonic()` + đối chiếu giờ Server chống lùi giờ. | Nếu trẻ có mật khẩu Admin hoặc boot từ USB Live Linux thì có thể can thiệp ổ đĩa (xem M3). |
+| **T02** | **Tampering / Bypass** | **Chính trẻ vượt rào mạng & tiến trình:** Trẻ đổi tên `game.exe` thành `word.exe`, bật DNS-over-HTTPS (DoH) trên trình duyệt hoặc tự đổi DNS sang `8.8.8.8`. | `App Controller` & `DNS Proxy` | Đối chiếu mã băm `SHA-256` của tệp thực thi; trả `NXDOMAIN` cho miền DoH canary + chặn IP/domain DoH phổ biến; khóa cấu hình DNS/chuyển hướng cổng 53. | Không chặn được VPN mã hóa cổng 443 nếu không dùng WFP/DPI. |
+| **T03** | **Repudiation / Abuse (Stalkerware)** | **Lạm dụng sản phẩm để theo dõi lén người lớn — Stalkerware (Bắt buộc F5):** Kẻ xấu cài phần mềm lên máy vợ/chồng/người khác để giám sát bí mật. | Toàn hệ thống | **Cấm tuyệt đối chế độ ẩn:** Tray icon luôn hiển thị + thông báo mỗi lần khởi động; **watchdog tự dừng Service nếu không hiển thị được biểu tượng khay hệ thống**; chỉ thu thập domain cấp 2, không đọc URL/tin nhắn/ảnh màn hình; hiển thị rõ nhật ký kiểm toán. | Cần nêu rõ phạm vi pháp lý chỉ dành cho cha mẹ/người giám hộ hợp pháp của trẻ. |
+| **T04** | **Spoofing** | Kẻ tấn công trong mạng LAN giả mạo `OGK-Server` (MITM) để phát hành chính sách giả mở khóa toàn bộ máy trẻ. | Kênh `Agent ↔ Server` | Bắt buộc TLS 1.2+ kèm **Certificate Pinning** trên Agent (từ chối kết nối nếu SHA-256 chứng chỉ sai) + kiểm tra chữ ký **HMAC-SHA256** trên mỗi bản cập nhật chính sách. | Khi xoay vòng chứng chỉ Server cần cập nhật mã pin hợp lệ. |
+| **T05** | **Information Disclosure (IDOR)** | Phụ huynh A sửa tham số `child_id` trên URL/API (`/reports?child_id=...`) để xem trộm hoạt động của con Phụ huynh B. | `OGK-Server` API | Kiểm tra quyền sở hữu bắt buộc ở tầng truy vấn SQLAlchemy (`WHERE child.parent_id == current_parent.id`), không chỉ ẩn nút trên giao diện. | — |
+| **T06** | **Spoofing / Brute-force** | Tấn công vét cạn mật khẩu phụ huynh trên trang đăng nhập Dashboard hoặc đoán mã ghép đôi 8 ký tự. | `/auth`, `/enroll` | Mật khẩu ≥10 ký tự băm bằng **Argon2id**; khóa tạm 15 phút sau 5 lần sai; giới hạn tần suất theo IP (Rate-limit); mã ghép 8 ký tự hết hạn cứng sau 10 phút và chỉ dùng 1 lần; hỗ trợ TOTP 2FA. | — |
+| **T07** | **Spoofing (CSRF & Session Hijack)** | Trang web độc hại lừa trình duyệt đang đăng nhập của phụ huynh gửi lệnh mở khóa hoặc xóa quy tắc. | `Dashboard` & `/policy` | Cookie phiên đặt `HttpOnly`, `Secure`, `SameSite=Lax`, hết hạn sau 12h, hủy phiên phía Server khi đăng xuất; kiểm tra CSRF token cho mọi request ghi (`POST/PUT/DELETE`). | — |
+| **T08** | **Information Disclosure (At Rest)** | Lộ tệp cơ sở dữ liệu SQLite (`ogk_server.db` hoặc cache cục bộ) làm rò rỉ token thiết bị và thông tin nhạy cảm. | SQLite Server & Agent | Băm bí mật thiết bị; mã hóa trường nhạy cảm bằng **AES-GCM** với khóa đọc từ biến môi trường hoặc Windows **DPAPI** (không hardcode khóa trong code); tự động xóa sự kiện quá 90 ngày. | — |
+| **T09** | **Tampering (Local IPC)** | Tiến trình lạ chạy trong phiên người dùng của trẻ giả mạo lệnh IPC sang Windows Service để tự cộng giờ. | Kênh `Tray UI ↔ Service` | IPC cục bộ chỉ cho phép các thao tác dành cho trẻ (`xem giờ`, `gửi yêu cầu xin thêm giờ`); mọi lệnh cộng giờ/đổi chính sách phải có chữ ký HMAC từ Server hoặc xác thực mật khẩu phụ huynh. | — |
+| **T10** | **Denial of Service** | Trẻ hoặc kẻ tấn công cắt mạng / chặn IP máy chủ nhiều ngày để chờ chính sách hết hạn, hoặc máy chủ phòng lab gặp sự cố. | `Policy Enforcer` | Cơ chế **Fail-safe phân tầng sau 7 ngày**: giữ nguyên chặn nhóm độc hại & SafeSearch (chống bypass), nhưng vẫn mở nhóm Giáo dục + danh sách khẩn cấp **NT6 (Tổng đài 111)** để không làm tê liệt việc học và an toàn của trẻ. | — |
+
+## 2. Checklist Đối chiếu OWASP ASVS (Rút gọn cho Đồ án)
+
+- [ ] **V2 (Authentication):** Mật khẩu ≥ 10 ký tự, Argon2id, khóa tạm 15 phút sau 5 lần sai, TOTP tùy chọn.
+- [ ] **V3 (Session Management):** Cookie `HttpOnly`, `Secure`, `SameSite=Lax`, TTL 12 giờ, hủy phiên trên Server khi logout, chống CSRF.
+- [ ] **V4 (Access Control):** RBAC 3 vai trò (`parent`, `child-view`, `admin`), kiểm tra sở hữu chống IDOR ở mọi câu truy vấn.
+- [ ] **V6 (Cryptography at Rest):** AES-GCM cho trường nhạy cảm, khóa từ biến môi trường/DPAPI, không hardcode secret.
+- [ ] **V8 (Data Protection & Privacy):** Lược đồ sự kiện tối giản đúng 7 trường, lưu tối đa 90 ngày, xóa đồng bộ trên cả Server và Agent.
+- [ ] **V9 (Communications):** TLS 1.2+, Agent thực hiện Certificate Pinning và xác thực chữ ký toàn vẹn chính sách (HMAC).

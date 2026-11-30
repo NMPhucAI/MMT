@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}OGK — Đồng hành cùng con trên máy tính{% endblock %}</title>
+  <!-- Mobile-first responsive UI (Yêu cầu mục 4.2 & 8: Dùng tốt trên trình duyệt điện thoại) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <header class="bg-teal-700 text-white px-4 py-3 shadow">
+    <div class="max-w-5xl mx-auto flex items-center justify-between">
+      <span class="font-bold text-lg">OGK Companion</span>
+      <span class="text-xs bg-teal-900 px-2 py-1 rounded">Minh bạch · Tối thiểu dữ liệu</span>
+    </div>
+  </header>
+  <main class="max-w-5xl mx-auto p-4">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

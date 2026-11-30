@@ -1,0 +1,62 @@
+{
+  "payload": {
+    "policy_id": "pol-demo-001",
+    "policy_version": 1,
+    "child_id": "child-demo-binh",
+    "child_display_name": "Bé Bình (Lớp 4)",
+    "issued_at_iso": "2026-11-30T08:00:00Z",
+    "offline_expiry_days": 7,
+    "offline_mode": "tiered_fail_safe",
+    "weekday_quota_min": 90,
+    "weekend_quota_min": 120,
+    "category_budgets_min": {
+      "gaming": 45
+    },
+    "enforce_safesearch": true,
+    "block_doh_endpoints": true,
+    "emergency_allow_domains": [
+      "tongdai111.vn",
+      "chongthurac.vn",
+      "moet.gov.vn",
+      "dichvucong.gov.vn"
+    ],
+    "blocked_categories": [
+      "inappropriate",
+      "social"
+    ],
+    "app_rules": [
+      {
+        "process_name": "game_demo.exe",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "category": "gaming",
+        "allowed": false,
+        "reason": "Trong giờ học buổi tối, bố mẹ tạm khóa trò chơi để con hoàn thành bài tập.",
+        "set_by": "Mẹ Lan"
+      }
+    ],
+    "domain_rules": [
+      {
+        "domain": "blocked-sim-01.example",
+        "category": "inappropriate",
+        "allowed": false,
+        "reason": "Trang web thuộc nhóm không phù hợp với lứa tuổi tiểu học (6–11 tuổi).",
+        "set_by": "Chính sách mặc định 6–11 tuổi (Bố Minh bật)"
+      },
+      {
+        "domain": "social-sim.example",
+        "category": "social",
+        "allowed": false,
+        "reason": "Mạng xã hội chỉ mở vào cuối tuần theo thỏa thuận của gia đình.",
+        "set_by": "Mẹ Lan"
+      },
+      {
+        "domain": "wikipedia.org",
+        "category": "education",
+        "allowed": true,
+        "reason": "Tài liệu học tập và tra cứu kiến thức.",
+        "set_by": "Danh mục Giáo dục"
+      }
+    ]
+  },
+  "hmac_sha256": "MOCK_MODE_DEV_SIGNATURE"
+}
