@@ -24,7 +24,7 @@ class AgentConfig:
         dev_mode = os.getenv("OGK_DEV_MODE", "1") == "1"
         if dev_mode:
             # Chế độ DEV trên máy thật: KHÔNG chiếm cổng 53 thật, lưu vào local_runtime/
-            dns_port = int(os.getenv("OGK_DNS_PORT", "5353"))
+            dns_port = int(os.getenv("OGK_DNS_PORT", "8000"))
             data_dir = Path(os.getenv("OGK_DATA_DIR", "./local_runtime/agent_data")).resolve()
         else:
             # Chế độ PROD trên Máy ảo Windows sạch: cổng 53 chuẩn + ProgramData có ACL

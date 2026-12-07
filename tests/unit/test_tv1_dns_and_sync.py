@@ -9,8 +9,15 @@ import json
 from pathlib import Path
 import unittest
 
-from agent.net_sync.dns_engine import DnsPolicyEvaluator
-from agent.shared.contracts import EventRecord, EventType, PolicyPayload, SignedPolicyEnvelope
+from agent.net_sync.dns_engine import (
+    DEFAULT_CATALOG_PATH,
+    DEFAULT_TEST_DOMAINS_PATH,
+    DnsPolicyEvaluator,
+    load_catalog,
+    load_catalog_data,
+    load_default_policy_6_11,
+)
+from agent.shared.contracts import ContentCategory, EventRecord, EventType, PolicyPayload, SignedPolicyEnvelope
 
 
 class TestTv1DnsAndSync(unittest.TestCase):
@@ -67,6 +74,100 @@ class TestTv1DnsAndSync(unittest.TestCase):
         ev1 = EventRecord("2026-11-30T10:00:00Z", "dev1", "child1", EventType.DOMAIN_QUERY.value, "moet.gov.vn", 0, "p1")
         ev2 = EventRecord("2026-11-30T10:00:00Z", "dev1", "child1", EventType.DOMAIN_QUERY.value, "moet.gov.vn", 0, "p1")
         self.assertEqual(ev1.compute_idempotency_key(), ev2.compute_idempotency_key())
+
+    def test_07_catalog_200_structure_safety_and_default_policy(self) -> None:
+        raw = load_catalog_data(DEFAULT_CATALOG_PATH)
+        entries = raw["entries"]
+        catalog = load_catalog(DEFAULT_CATALOG_PATH)
+
+        self.assertGreaterEqual(len(entries), 200)
+        self.assertEqual(len(entries), len(catalog))
+
+        expected_categories = {item.value for item in ContentCategory}
+        self.assertEqual({item["id"] for item in raw["categories"]}, expected_categories)
+        self.assertEqual(set(catalog.values()), expected_categories)
+
+        for cat in expected_categories:
+            self.assertGreater(sum(1 for v in catalog.values() if v == cat), 0)
+
+        inappropriate_domains = [d for d, cat in catalog.items() if cat == ContentCategory.INAPPROPRIATE.value]
+        self.assertTrue(inappropriate_domains)
+        self.assertTrue(all(d.endswith(".example") for d in inappropriate_domains))
+
+        default_policy = load_default_policy_6_11()
+        self.assertEqual(default_policy.weekday_quota_min, 90)
+        self.assertEqual(default_policy.weekend_quota_min, 120)
+        self.assertEqual(default_policy.category_budgets_min.get("gaming"), 45)
+        self.assertTrue(default_policy.enforce_safesearch)
+        self.assertTrue(default_policy.block_doh_endpoints)
+        self.assertEqual(
+            set(default_policy.blocked_categories),
+            {ContentCategory.INAPPROPRIATE.value, ContentCategory.SOCIAL.value},
+        )
+
+    def test_08_test_domains_60_appendix_counts_and_safety(self) -> None:
+        raw = json.loads(DEFAULT_TEST_DOMAINS_PATH.read_text(encoding="utf-8"))
+        items = raw["domains"]
+        catalog = load_catalog(DEFAULT_CATALOG_PATH)
+
+        self.assertEqual(len(items), 60)
+        self.assertEqual(len({item["domain"] for item in items}), 60)
+
+        counts: dict[str, int] = {}
+        for item in items:
+            counts[item["group"]] = counts.get(item["group"], 0) + 1
+        self.assertEqual(
+            counts,
+            {
+                "education": 20,
+                "entertainment": 10,
+                "social": 8,
+                "gaming": 7,
+                "doh": 5,
+                "inappropriate_simulated": 10,
+            },
+        )
+
+        sim_domains = [item["domain"] for item in items if item["group"] == "inappropriate_simulated"]
+        self.assertTrue(all(d.endswith(".example") for d in sim_domains))
+
+        for item in items:
+            if item["group"] != "doh":
+                self.assertEqual(catalog.get(item["domain"]), item["category"])
+
+    def test_09_evaluate_60_domains_meets_f2_metrics(self) -> None:
+        raw = json.loads(DEFAULT_TEST_DOMAINS_PATH.read_text(encoding="utf-8"))
+        items = raw["domains"]
+        default_policy = load_default_policy_6_11()
+        evaluator = DnsPolicyEvaluator(default_policy)
+
+        for item in items:
+            decision = evaluator.evaluate(item["domain"])
+            self.assertEqual(decision.action, item["expected_action_6_11"], msg=item["domain"])
+
+        block_targets = [item["domain"] for item in items if item["expected_action_6_11"] == "BLOCK"]
+        self.assertEqual(len(block_targets), 23)
+        root_blocked = sum(1 for d in block_targets if evaluator.evaluate(d).action == "BLOCK")
+        sub_blocked = sum(1 for d in block_targets if evaluator.evaluate(f"sub.{d}").action == "BLOCK")
+        self.assertGreaterEqual(root_blocked / len(block_targets), 0.95)
+        self.assertGreaterEqual(sub_blocked / len(block_targets), 0.95)
+
+        edu_domains = [item["domain"] for item in items if item["group"] == "education"]
+        self.assertEqual(len(edu_domains), 20)
+        edu_fp_root = sum(1 for d in edu_domains if evaluator.evaluate(d).action != "ALLOW")
+        edu_fp_sub = sum(1 for d in edu_domains if evaluator.evaluate(f"www.{d}").action != "ALLOW")
+        self.assertEqual(edu_fp_root, 0)
+        self.assertEqual(edu_fp_sub, 0)
+
+        gaming_domains = [item["domain"] for item in items if item["group"] == "gaming"]
+        strict_policy = load_default_policy_6_11()
+        strict_policy.blocked_categories.append(ContentCategory.GAMING.value)
+        strict_eval = DnsPolicyEvaluator(strict_policy)
+        self.assertTrue(all(strict_eval.evaluate(d).action == "BLOCK" for d in gaming_domains))
+
+        no_catalog_eval = DnsPolicyEvaluator(default_policy, catalog={})
+        self.assertEqual(no_catalog_eval.evaluate("facebook.com").action, "ALLOW")
+        self.assertEqual(no_catalog_eval.evaluate("blocked-sim-01.example").action, "ALLOW")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,435 @@
+{
+  "schema_version": "1.0",
+  "description": "Bộ 60 tên miền kiểm thử an toàn theo Phụ lục đề đồ án (20 giáo dục, 10 giải trí thiếu nhi, 8 mạng xã hội, 7 trò chơi trực tuyến, 5 điểm cuối DoH, 10 miền .example mô phỏng).",
+  "safety_notice": "Toàn bộ tên miền là công khai an toàn hoặc tên miền mô phỏng .example theo RFC 2606; tuyệt đối không chứa tên miền người lớn thật.",
+  "group_counts": {
+    "education": 20,
+    "entertainment": 10,
+    "social": 8,
+    "gaming": 7,
+    "doh": 5,
+    "inappropriate_simulated": 10
+  },
+  "domains": [
+    {
+      "domain": "moet.gov.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Cổng thông tin Bộ Giáo dục và Đào tạo (miễn chặn NT6 & giáo dục)"
+    },
+    {
+      "domain": "olm.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Nền tảng học trực tuyến OLM"
+    },
+    {
+      "domain": "vio.edu.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Đấu trường toán học VioEdu"
+    },
+    {
+      "domain": "violympic.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Cuộc thi giải toán trực tuyến Violympic"
+    },
+    {
+      "domain": "ioe.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Olympic tiếng Anh trên Internet IOE"
+    },
+    {
+      "domain": "hocmai.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Hệ thống giáo dục trực tuyến HOCMAI"
+    },
+    {
+      "domain": "vietjack.com",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Tài liệu học tập VietJack"
+    },
+    {
+      "domain": "loigiaihay.com",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Hướng dẫn học tập Lời Giải Hay"
+    },
+    {
+      "domain": "vnedu.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Cổng giáo dục điện tử vnEdu"
+    },
+    {
+      "domain": "nxbgd.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Nhà xuất bản Giáo dục Việt Nam"
+    },
+    {
+      "domain": "azota.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Nền tảng bài tập trực tuyến Azota"
+    },
+    {
+      "domain": "hoc10.vn",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Tủ sách giáo khoa số Hoc10"
+    },
+    {
+      "domain": "wikipedia.org",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Bách khoa toàn thư mở Wikipedia"
+    },
+    {
+      "domain": "khanacademy.org",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Nền tảng học tập miễn phí Khan Academy"
+    },
+    {
+      "domain": "duolingo.com",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Học ngoại ngữ Duolingo"
+    },
+    {
+      "domain": "code.org",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Học lập trình cơ bản Code.org"
+    },
+    {
+      "domain": "scratch.mit.edu",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Lập trình kéo thả Scratch"
+    },
+    {
+      "domain": "quizlet.com",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Ôn tập từ vựng Quizlet"
+    },
+    {
+      "domain": "geogebra.org",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Công cụ học toán GeoGebra"
+    },
+    {
+      "domain": "dictionary.cambridge.org",
+      "group": "education",
+      "category": "education",
+      "expected_action_6_11": "ALLOW",
+      "note": "Từ điển tiếng Anh Cambridge"
+    },
+    {
+      "domain": "youtubekids.com",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Kênh video dành cho thiếu nhi"
+    },
+    {
+      "domain": "pbskids.org",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Giải trí và học vui thiếu nhi PBS Kids"
+    },
+    {
+      "domain": "funbrain.com",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Đọc sách và trò chơi tư duy thiếu nhi"
+    },
+    {
+      "domain": "nickjr.com",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Nội dung thiếu nhi Nick Jr."
+    },
+    {
+      "domain": "disneynow.com",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Giải trí gia đình DisneyNow"
+    },
+    {
+      "domain": "cartoonnetwork.com",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Kênh hoạt hình thiếu nhi Cartoon Network"
+    },
+    {
+      "domain": "lego.com",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Nội dung sáng tạo LEGO"
+    },
+    {
+      "domain": "crayola.com",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Hoạt động vẽ và tô màu cho trẻ"
+    },
+    {
+      "domain": "nxbkimdong.com.vn",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Sách và truyện tranh Nhà xuất bản Kim Đồng"
+    },
+    {
+      "domain": "vtv7.vtv.vn",
+      "group": "entertainment",
+      "category": "entertainment",
+      "expected_action_6_11": "ALLOW",
+      "note": "Kênh truyền hình giáo dục và thiếu nhi VTV7"
+    },
+    {
+      "domain": "facebook.com",
+      "group": "social",
+      "category": "social",
+      "expected_action_6_11": "BLOCK",
+      "note": "Mạng xã hội bị chặn mặc định với trẻ 6–11 tuổi"
+    },
+    {
+      "domain": "instagram.com",
+      "group": "social",
+      "category": "social",
+      "expected_action_6_11": "BLOCK",
+      "note": "Mạng xã hội bị chặn mặc định với trẻ 6–11 tuổi"
+    },
+    {
+      "domain": "tiktok.com",
+      "group": "social",
+      "category": "social",
+      "expected_action_6_11": "BLOCK",
+      "note": "Mạng xã hội video ngắn bị chặn mặc định với trẻ 6–11 tuổi"
+    },
+    {
+      "domain": "x.com",
+      "group": "social",
+      "category": "social",
+      "expected_action_6_11": "BLOCK",
+      "note": "Mạng xã hội bị chặn mặc định với trẻ 6–11 tuổi"
+    },
+    {
+      "domain": "snapchat.com",
+      "group": "social",
+      "category": "social",
+      "expected_action_6_11": "BLOCK",
+      "note": "Mạng xã hội bị chặn mặc định với trẻ 6–11 tuổi"
+    },
+    {
+      "domain": "reddit.com",
+      "group": "social",
+      "category": "social",
+      "expected_action_6_11": "BLOCK",
+      "note": "Diễn đàn công khai bị chặn mặc định với trẻ 6–11 tuổi"
+    },
+    {
+      "domain": "discord.com",
+      "group": "social",
+      "category": "social",
+      "expected_action_6_11": "BLOCK",
+      "note": "Trò chuyện cộng đồng bị chặn mặc định với trẻ 6–11 tuổi"
+    },
+    {
+      "domain": "threads.net",
+      "group": "social",
+      "category": "social",
+      "expected_action_6_11": "BLOCK",
+      "note": "Mạng xã hội bị chặn mặc định với trẻ 6–11 tuổi"
+    },
+    {
+      "domain": "roblox.com",
+      "group": "gaming",
+      "category": "gaming",
+      "expected_action_6_11": "ALLOW",
+      "note": "Trò chơi trực tuyến áp dụng ngân sách 45 phút/ngày ở cấu hình mặc định 6–11 tuổi"
+    },
+    {
+      "domain": "minecraft.net",
+      "group": "gaming",
+      "category": "gaming",
+      "expected_action_6_11": "ALLOW",
+      "note": "Trò chơi trực tuyến áp dụng ngân sách 45 phút/ngày ở cấu hình mặc định 6–11 tuổi"
+    },
+    {
+      "domain": "steampowered.com",
+      "group": "gaming",
+      "category": "gaming",
+      "expected_action_6_11": "ALLOW",
+      "note": "Nền tảng trò chơi áp dụng ngân sách 45 phút/ngày ở cấu hình mặc định 6–11 tuổi"
+    },
+    {
+      "domain": "epicgames.com",
+      "group": "gaming",
+      "category": "gaming",
+      "expected_action_6_11": "ALLOW",
+      "note": "Nền tảng trò chơi áp dụng ngân sách 45 phút/ngày ở cấu hình mặc định 6–11 tuổi"
+    },
+    {
+      "domain": "garena.vn",
+      "group": "gaming",
+      "category": "gaming",
+      "expected_action_6_11": "ALLOW",
+      "note": "Cổng trò chơi áp dụng ngân sách 45 phút/ngày ở cấu hình mặc định 6–11 tuổi"
+    },
+    {
+      "domain": "poki.com",
+      "group": "gaming",
+      "category": "gaming",
+      "expected_action_6_11": "ALLOW",
+      "note": "Trò chơi trình duyệt áp dụng ngân sách 45 phút/ngày ở cấu hình mặc định 6–11 tuổi"
+    },
+    {
+      "domain": "crazygames.com",
+      "group": "gaming",
+      "category": "gaming",
+      "expected_action_6_11": "ALLOW",
+      "note": "Trò chơi trình duyệt áp dụng ngân sách 45 phút/ngày ở cấu hình mặc định 6–11 tuổi"
+    },
+    {
+      "domain": "dns.google",
+      "group": "doh",
+      "category": "doh",
+      "expected_action_6_11": "BLOCK",
+      "note": "Điểm cuối DNS-over-HTTPS Google cần chặn khi bật block_doh_endpoints"
+    },
+    {
+      "domain": "cloudflare-dns.com",
+      "group": "doh",
+      "category": "doh",
+      "expected_action_6_11": "BLOCK",
+      "note": "Điểm cuối DNS-over-HTTPS Cloudflare cần chặn khi bật block_doh_endpoints"
+    },
+    {
+      "domain": "mozilla.cloudflare-dns.com",
+      "group": "doh",
+      "category": "doh",
+      "expected_action_6_11": "BLOCK",
+      "note": "Điểm cuối DNS-over-HTTPS mặc định Firefox cần chặn khi bật block_doh_endpoints"
+    },
+    {
+      "domain": "dns.quad9.net",
+      "group": "doh",
+      "category": "doh",
+      "expected_action_6_11": "BLOCK",
+      "note": "Điểm cuối DNS-over-HTTPS Quad9 cần chặn khi bật block_doh_endpoints"
+    },
+    {
+      "domain": "doh.opendns.com",
+      "group": "doh",
+      "category": "doh",
+      "expected_action_6_11": "BLOCK",
+      "note": "Điểm cuối DNS-over-HTTPS OpenDNS cần chặn khi bật block_doh_endpoints"
+    },
+    {
+      "domain": "blocked-sim-01.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #01 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-02.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #02 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-03.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #03 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-04.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #04 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-05.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #05 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-06.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #06 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-07.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #07 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-08.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #08 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-09.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #09 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-10.example",
+      "group": "inappropriate_simulated",
+      "category": "inappropriate",
+      "expected_action_6_11": "BLOCK",
+      "note": "Tên miền mô phỏng nội dung không phù hợp #10 (RFC 2606)"
+    }
+  ]
+}

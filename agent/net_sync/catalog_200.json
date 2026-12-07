@@ -1,0 +1,1171 @@
+{
+  "schema_version": "1.0",
+  "description": "Danh mục phân loại tên miền 6 nhóm nội dung (F2) và chính sách mặc định an toàn cho trẻ 6–11 tuổi.",
+  "categories": [
+    {
+      "id": "education",
+      "label_vi": "Giáo dục",
+      "description": "Cổng thông tin trường học, thư viện số, từ điển, nền tảng học trực tuyến.",
+      "default_action_6_11": "allow"
+    },
+    {
+      "id": "entertainment",
+      "label_vi": "Giải trí phù hợp lứa tuổi",
+      "description": "Kênh video thiếu nhi, truyện tranh giáo dục, nội dung sáng tạo lành mạnh.",
+      "default_action_6_11": "allow"
+    },
+    {
+      "id": "social",
+      "label_vi": "Mạng xã hội",
+      "description": "Mạng xã hội, diễn đàn và ứng dụng nhắn tin công khai cần hạn chế với trẻ 6–11 tuổi.",
+      "default_action_6_11": "block"
+    },
+    {
+      "id": "gaming",
+      "label_vi": "Trò chơi trực tuyến",
+      "description": "Nền tảng và cổng trò chơi trực tuyến áp dụng ngân sách thời gian riêng.",
+      "default_action_6_11": "allow_with_budget"
+    },
+    {
+      "id": "inappropriate",
+      "label_vi": "Không phù hợp lứa tuổi",
+      "description": "Tên miền mô phỏng trung tính (.example) dùng để kiểm thử lọc nội dung không phù hợp.",
+      "default_action_6_11": "block"
+    },
+    {
+      "id": "unclassified",
+      "label_vi": "Chưa phân loại",
+      "description": "Tên miền trung tính, tin tức, thời tiết, công nghệ hoặc chưa xếp nhóm cụ thể.",
+      "default_action_6_11": "allow"
+    }
+  ],
+  "default_policy_6_11": {
+    "age_group": "6-11",
+    "description": "Chính sách mặc định cho học sinh tiểu học (6–11 tuổi): chặn nội dung không phù hợp và mạng xã hội, giới hạn trò chơi 45 phút/ngày, bật SafeSearch và chống DoH.",
+    "weekday_quota_min": 90,
+    "weekend_quota_min": 120,
+    "category_budgets_min": {
+      "gaming": 45
+    },
+    "enforce_safesearch": true,
+    "block_doh_endpoints": true,
+    "emergency_allow_domains": [
+      "tongdai111.vn",
+      "chongthurac.vn",
+      "moet.gov.vn",
+      "dichvucong.gov.vn"
+    ],
+    "blocked_categories": [
+      "inappropriate",
+      "social"
+    ],
+    "allowed_categories": [
+      "education",
+      "entertainment",
+      "gaming",
+      "unclassified"
+    ]
+  },
+  "entries": [
+    {
+      "domain": "moet.gov.vn",
+      "category": "education",
+      "note": "Cổng thông tin Bộ Giáo dục và Đào tạo"
+    },
+    {
+      "domain": "olm.vn",
+      "category": "education",
+      "note": "Nền tảng học trực tuyến OLM"
+    },
+    {
+      "domain": "vio.edu.vn",
+      "category": "education",
+      "note": "Đấu trường toán học VioEdu"
+    },
+    {
+      "domain": "violympic.vn",
+      "category": "education",
+      "note": "Cuộc thi giải toán và vật lý trực tuyến"
+    },
+    {
+      "domain": "ioe.vn",
+      "category": "education",
+      "note": "Cuộc thi Olympic tiếng Anh trên Internet"
+    },
+    {
+      "domain": "hocmai.vn",
+      "category": "education",
+      "note": "Hệ thống giáo dục trực tuyến HOCMAI"
+    },
+    {
+      "domain": "vietjack.com",
+      "category": "education",
+      "note": "Tài liệu học tập và bài giảng phổ thông"
+    },
+    {
+      "domain": "loigiaihay.com",
+      "category": "education",
+      "note": "Hướng dẫn giải bài tập phổ thông"
+    },
+    {
+      "domain": "vnedu.vn",
+      "category": "education",
+      "note": "Hệ sinh thái giáo dục vnEdu"
+    },
+    {
+      "domain": "nxbgd.vn",
+      "category": "education",
+      "note": "Nhà xuất bản Giáo dục Việt Nam"
+    },
+    {
+      "domain": "azota.vn",
+      "category": "education",
+      "note": "Nền tảng giao và chấm bài tập trực tuyến"
+    },
+    {
+      "domain": "hoc10.vn",
+      "category": "education",
+      "note": "Tủ sách giáo khoa điện tử Cánh Diều"
+    },
+    {
+      "domain": "wikipedia.org",
+      "category": "education",
+      "note": "Bách khoa toàn thư mở"
+    },
+    {
+      "domain": "khanacademy.org",
+      "category": "education",
+      "note": "Nền tảng học tập miễn phí Khan Academy"
+    },
+    {
+      "domain": "duolingo.com",
+      "category": "education",
+      "note": "Ứng dụng học ngoại ngữ"
+    },
+    {
+      "domain": "code.org",
+      "category": "education",
+      "note": "Học lập trình cơ bản cho học sinh"
+    },
+    {
+      "domain": "scratch.mit.edu",
+      "category": "education",
+      "note": "Môi trường lập trình kéo thả Scratch"
+    },
+    {
+      "domain": "quizlet.com",
+      "category": "education",
+      "note": "Thẻ ghi nhớ và ôn tập từ vựng"
+    },
+    {
+      "domain": "geogebra.org",
+      "category": "education",
+      "note": "Công cụ học toán và hình học trực quan"
+    },
+    {
+      "domain": "dictionary.cambridge.org",
+      "category": "education",
+      "note": "Từ điển tiếng Anh Cambridge"
+    },
+    {
+      "domain": "hanhtrangso.nxbgd.vn",
+      "category": "education",
+      "note": "Hành trang số sách giáo khoa điện tử"
+    },
+    {
+      "domain": "shub.edu.vn",
+      "category": "education",
+      "note": "Lớp học trực tuyến SHub Classroom"
+    },
+    {
+      "domain": "k12online.vn",
+      "category": "education",
+      "note": "Hệ thống quản lý học tập K12Online"
+    },
+    {
+      "domain": "lms360.edu.vn",
+      "category": "education",
+      "note": "Nền tảng học trực tuyến LMS360"
+    },
+    {
+      "domain": "tienganh123.com",
+      "category": "education",
+      "note": "Học tiếng Anh trực tuyến cho học sinh"
+    },
+    {
+      "domain": "vdict.com",
+      "category": "education",
+      "note": "Từ điển trực tuyến Anh-Việt"
+    },
+    {
+      "domain": "tratu.soha.vn",
+      "category": "education",
+      "note": "Từ điển tra cứu trực tuyến"
+    },
+    {
+      "domain": "thuvienphapluat.vn",
+      "category": "education",
+      "note": "Thư viện tra cứu văn bản giáo dục và pháp luật"
+    },
+    {
+      "domain": "wiktionary.org",
+      "category": "education",
+      "note": "Từ điển mở Wiktionary"
+    },
+    {
+      "domain": "wikibooks.org",
+      "category": "education",
+      "note": "Tủ sách giáo trình mở Wikibooks"
+    },
+    {
+      "domain": "wikimedia.org",
+      "category": "education",
+      "note": "Kho tư liệu giáo dục Wikimedia"
+    },
+    {
+      "domain": "brilliant.org",
+      "category": "education",
+      "note": "Học toán và khoa học tư duy"
+    },
+    {
+      "domain": "coursera.org",
+      "category": "education",
+      "note": "Khóa học trực tuyến mở"
+    },
+    {
+      "domain": "edx.org",
+      "category": "education",
+      "note": "Nền tảng học trực tuyến edX"
+    },
+    {
+      "domain": "udemy.com",
+      "category": "education",
+      "note": "Khóa học kỹ năng trực tuyến"
+    },
+    {
+      "domain": "kahoot.it",
+      "category": "education",
+      "note": "Trò chơi trắc nghiệm ôn bài trên lớp"
+    },
+    {
+      "domain": "quizizz.com",
+      "category": "education",
+      "note": "Bài kiểm tra tương tác Quizizz"
+    },
+    {
+      "domain": "desmos.com",
+      "category": "education",
+      "note": "Máy tính vẽ đồ thị toán học"
+    },
+    {
+      "domain": "wolframalpha.com",
+      "category": "education",
+      "note": "Công cụ tra cứu toán học và khoa học"
+    },
+    {
+      "domain": "britannica.com",
+      "category": "education",
+      "note": "Bách khoa toàn thư Britannica"
+    },
+    {
+      "domain": "oxfordlearnersdictionaries.com",
+      "category": "education",
+      "note": "Từ điển Oxford cho người học tiếng Anh"
+    },
+    {
+      "domain": "merriam-webster.com",
+      "category": "education",
+      "note": "Từ điển tiếng Anh Merriam-Webster"
+    },
+    {
+      "domain": "nationalgeographic.com",
+      "category": "education",
+      "note": "Tài liệu địa lý và khoa học tự nhiên"
+    },
+    {
+      "domain": "kids.nationalgeographic.com",
+      "category": "education",
+      "note": "Khoa học tự nhiên cho thiếu nhi"
+    },
+    {
+      "domain": "nasa.gov",
+      "category": "education",
+      "note": "Tài nguyên khoa học vũ trụ NASA"
+    },
+    {
+      "domain": "spaceplace.nasa.gov",
+      "category": "education",
+      "note": "Khoa học không gian cho học sinh tiểu học"
+    },
+    {
+      "domain": "ted.com",
+      "category": "education",
+      "note": "Bài giảng và chia sẻ kiến thức"
+    },
+    {
+      "domain": "ed.ted.com",
+      "category": "education",
+      "note": "Video bài học TED-Ed"
+    },
+    {
+      "domain": "classroom.google.com",
+      "category": "education",
+      "note": "Lớp học trực tuyến Google Classroom"
+    },
+    {
+      "domain": "scholar.google.com",
+      "category": "education",
+      "note": "Tìm kiếm tài liệu học thuật"
+    },
+    {
+      "domain": "translate.google.com",
+      "category": "education",
+      "note": "Công cụ hỗ trợ dịch thuật học tập"
+    },
+    {
+      "domain": "hust.edu.vn",
+      "category": "education",
+      "note": "Cổng thông tin Đại học Bách khoa Hà Nội"
+    },
+    {
+      "domain": "vnu.edu.vn",
+      "category": "education",
+      "note": "Cổng thông tin Đại học Quốc gia Hà Nội"
+    },
+    {
+      "domain": "vnuhcm.edu.vn",
+      "category": "education",
+      "note": "Cổng thông tin Đại học Quốc gia TP.HCM"
+    },
+    {
+      "domain": "uit.edu.vn",
+      "category": "education",
+      "note": "Cổng thông tin Trường Đại học Công nghệ Thông tin"
+    },
+    {
+      "domain": "youtubekids.com",
+      "category": "entertainment",
+      "note": "Kênh video dành riêng cho trẻ em"
+    },
+    {
+      "domain": "pbskids.org",
+      "category": "entertainment",
+      "note": "Nội dung giải trí và học vui thiếu nhi PBS Kids"
+    },
+    {
+      "domain": "funbrain.com",
+      "category": "entertainment",
+      "note": "Sách đọc và hoạt động giải trí học đường"
+    },
+    {
+      "domain": "nickjr.com",
+      "category": "entertainment",
+      "note": "Nội dung hoạt hình thiếu nhi"
+    },
+    {
+      "domain": "disneynow.com",
+      "category": "entertainment",
+      "note": "Kênh giải trí gia đình và thiếu nhi"
+    },
+    {
+      "domain": "cartoonnetwork.com",
+      "category": "entertainment",
+      "note": "Hoạt hình thiếu nhi"
+    },
+    {
+      "domain": "lego.com",
+      "category": "entertainment",
+      "note": "Hoạt động sáng tạo lắp ghép LEGO"
+    },
+    {
+      "domain": "crayola.com",
+      "category": "entertainment",
+      "note": "Tranh tô màu và thủ công cho trẻ em"
+    },
+    {
+      "domain": "nxbkimdong.com.vn",
+      "category": "entertainment",
+      "note": "Sách và truyện tranh Nhà xuất bản Kim Đồng"
+    },
+    {
+      "domain": "vtv7.vtv.vn",
+      "category": "entertainment",
+      "note": "Kênh truyền hình giáo dục và thiếu nhi VTV7"
+    },
+    {
+      "domain": "nxbtre.com.vn",
+      "category": "entertainment",
+      "note": "Tủ sách thiếu nhi Nhà xuất bản Trẻ"
+    },
+    {
+      "domain": "thieunien.vn",
+      "category": "entertainment",
+      "note": "Báo Thiếu niên Tiền phong và Nhi đồng"
+    },
+    {
+      "domain": "nhidong.org.vn",
+      "category": "entertainment",
+      "note": "Chuyên trang đọc vui cho nhi đồng"
+    },
+    {
+      "domain": "abcya.com",
+      "category": "entertainment",
+      "note": "Hoạt động vui học theo lớp tiểu học"
+    },
+    {
+      "domain": "starfall.com",
+      "category": "entertainment",
+      "note": "Đọc truyện và bài hát thiếu nhi tiếng Anh"
+    },
+    {
+      "domain": "coolmath4kids.com",
+      "category": "entertainment",
+      "note": "Câu đố tư duy nhẹ nhàng cho trẻ"
+    },
+    {
+      "domain": "highlightskids.com",
+      "category": "entertainment",
+      "note": "Tạp chí thiếu nhi Highlights Kids"
+    },
+    {
+      "domain": "storylineonline.net",
+      "category": "entertainment",
+      "note": "Thư viện kể chuyện thiếu nhi"
+    },
+    {
+      "domain": "sesamestreet.org",
+      "category": "entertainment",
+      "note": "Chương trình thiếu nhi Sesame Street"
+    },
+    {
+      "domain": "tumblebooks.com",
+      "category": "entertainment",
+      "note": "Sách nói và truyện tranh tương tác"
+    },
+    {
+      "domain": "oxfordowl.co.uk",
+      "category": "entertainment",
+      "note": "Thư viện truyện đọc thiếu nhi Oxford Owl"
+    },
+    {
+      "domain": "natgeokids.com",
+      "category": "entertainment",
+      "note": "Khám phá thiên nhiên cho trẻ em"
+    },
+    {
+      "domain": "timeforkids.com",
+      "category": "entertainment",
+      "note": "Tin tức phù hợp lứa tuổi tiểu học"
+    },
+    {
+      "domain": "dogonews.com",
+      "category": "entertainment",
+      "note": "Tin khoa học và đời sống cho học sinh"
+    },
+    {
+      "domain": "wonderopolis.org",
+      "category": "entertainment",
+      "note": "Giải đáp câu hỏi tò mò mỗi ngày"
+    },
+    {
+      "domain": "switchzoo.com",
+      "category": "entertainment",
+      "note": "Khám phá động vật cho trẻ em"
+    },
+    {
+      "domain": "exploratorium.edu",
+      "category": "entertainment",
+      "note": "Bảo tàng khoa học tương tác trực tuyến"
+    },
+    {
+      "domain": "amnh.org",
+      "category": "entertainment",
+      "note": "Tài nguyên khám phá lịch sử tự nhiên"
+    },
+    {
+      "domain": "youtube.com",
+      "category": "entertainment",
+      "note": "Nền tảng video trực tuyến"
+    },
+    {
+      "domain": "spotify.com",
+      "category": "entertainment",
+      "note": "Nghe nhạc và sách nói trực tuyến"
+    },
+    {
+      "domain": "zingmp3.vn",
+      "category": "entertainment",
+      "note": "Nền tảng nghe nhạc trực tuyến"
+    },
+    {
+      "domain": "nhaccuatui.com",
+      "category": "entertainment",
+      "note": "Nền tảng nghe nhạc trực tuyến"
+    },
+    {
+      "domain": "pixar.com",
+      "category": "entertainment",
+      "note": "Thông tin phim hoạt hình gia đình"
+    },
+    {
+      "domain": "disney.com",
+      "category": "entertainment",
+      "note": "Giải trí gia đình Disney"
+    },
+    {
+      "domain": "bbc.co.uk",
+      "category": "entertainment",
+      "note": "Chương trình thiếu nhi và truyền thông BBC"
+    },
+    {
+      "domain": "facebook.com",
+      "category": "social",
+      "note": "Mạng xã hội Facebook"
+    },
+    {
+      "domain": "instagram.com",
+      "category": "social",
+      "note": "Mạng xã hội chia sẻ hình ảnh Instagram"
+    },
+    {
+      "domain": "tiktok.com",
+      "category": "social",
+      "note": "Mạng xã hội video ngắn TikTok"
+    },
+    {
+      "domain": "x.com",
+      "category": "social",
+      "note": "Mạng xã hội X"
+    },
+    {
+      "domain": "snapchat.com",
+      "category": "social",
+      "note": "Ứng dụng nhắn tin và mạng xã hội Snapchat"
+    },
+    {
+      "domain": "reddit.com",
+      "category": "social",
+      "note": "Diễn đàn thảo luận công khai Reddit"
+    },
+    {
+      "domain": "discord.com",
+      "category": "social",
+      "note": "Nền tảng trò chuyện cộng đồng Discord"
+    },
+    {
+      "domain": "threads.net",
+      "category": "social",
+      "note": "Mạng xã hội Threads"
+    },
+    {
+      "domain": "social-sim.example",
+      "category": "social",
+      "note": "Tên miền mô phỏng nhóm mạng xã hội trong chính sách mẫu"
+    },
+    {
+      "domain": "fb.com",
+      "category": "social",
+      "note": "Tên miền rút gọn của Facebook"
+    },
+    {
+      "domain": "messenger.com",
+      "category": "social",
+      "note": "Nhắn tin trực tuyến Messenger"
+    },
+    {
+      "domain": "twitter.com",
+      "category": "social",
+      "note": "Tên miền cũ của mạng xã hội X"
+    },
+    {
+      "domain": "pinterest.com",
+      "category": "social",
+      "note": "Mạng xã hội chia sẻ bảng ảnh Pinterest"
+    },
+    {
+      "domain": "tumblr.com",
+      "category": "social",
+      "note": "Nền tảng blog xã hội Tumblr"
+    },
+    {
+      "domain": "linkedin.com",
+      "category": "social",
+      "note": "Mạng xã hội nghề nghiệp LinkedIn"
+    },
+    {
+      "domain": "discordapp.com",
+      "category": "social",
+      "note": "Tên miền dịch vụ Discord"
+    },
+    {
+      "domain": "telegram.org",
+      "category": "social",
+      "note": "Ứng dụng nhắn tin nhóm Telegram"
+    },
+    {
+      "domain": "t.me",
+      "category": "social",
+      "note": "Liên kết kênh và nhóm Telegram"
+    },
+    {
+      "domain": "whatsapp.com",
+      "category": "social",
+      "note": "Ứng dụng nhắn tin WhatsApp"
+    },
+    {
+      "domain": "viber.com",
+      "category": "social",
+      "note": "Ứng dụng nhắn tin Viber"
+    },
+    {
+      "domain": "line.me",
+      "category": "social",
+      "note": "Ứng dụng nhắn tin LINE"
+    },
+    {
+      "domain": "zalo.me",
+      "category": "social",
+      "note": "Liên kết mạng xã hội và nhắn tin Zalo"
+    },
+    {
+      "domain": "wechat.com",
+      "category": "social",
+      "note": "Mạng xã hội và nhắn tin WeChat"
+    },
+    {
+      "domain": "weibo.com",
+      "category": "social",
+      "note": "Mạng xã hội Weibo"
+    },
+    {
+      "domain": "vk.com",
+      "category": "social",
+      "note": "Mạng xã hội VK"
+    },
+    {
+      "domain": "quora.com",
+      "category": "social",
+      "note": "Diễn đàn hỏi đáp xã hội Quora"
+    },
+    {
+      "domain": "mastodon.social",
+      "category": "social",
+      "note": "Mạng xã hội phi tập trung Mastodon"
+    },
+    {
+      "domain": "bsky.app",
+      "category": "social",
+      "note": "Mạng xã hội Bluesky"
+    },
+    {
+      "domain": "twitch.tv",
+      "category": "social",
+      "note": "Nền tảng phát trực tiếp cộng đồng Twitch"
+    },
+    {
+      "domain": "bigo.tv",
+      "category": "social",
+      "note": "Nền tảng phát trực tiếp xã hội Bigo"
+    },
+    {
+      "domain": "likee.video",
+      "category": "social",
+      "note": "Mạng xã hội video ngắn Likee"
+    },
+    {
+      "domain": "kuaishou.com",
+      "category": "social",
+      "note": "Mạng xã hội video ngắn Kuaishou"
+    },
+    {
+      "domain": "bereal.com",
+      "category": "social",
+      "note": "Mạng xã hội BeReal"
+    },
+    {
+      "domain": "clubhouse.com",
+      "category": "social",
+      "note": "Mạng xã hội âm thanh Clubhouse"
+    },
+    {
+      "domain": "nextdoor.com",
+      "category": "social",
+      "note": "Mạng xã hội cộng đồng địa phương"
+    },
+    {
+      "domain": "roblox.com",
+      "category": "gaming",
+      "note": "Nền tảng trò chơi trực tuyến Roblox"
+    },
+    {
+      "domain": "minecraft.net",
+      "category": "gaming",
+      "note": "Cổng trò chơi Minecraft"
+    },
+    {
+      "domain": "steampowered.com",
+      "category": "gaming",
+      "note": "Cửa hàng và nền tảng trò chơi Steam"
+    },
+    {
+      "domain": "epicgames.com",
+      "category": "gaming",
+      "note": "Nền tảng trò chơi Epic Games"
+    },
+    {
+      "domain": "garena.vn",
+      "category": "gaming",
+      "note": "Cổng trò chơi trực tuyến Garena Việt Nam"
+    },
+    {
+      "domain": "poki.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi trình duyệt Poki"
+    },
+    {
+      "domain": "crazygames.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi trình duyệt CrazyGames"
+    },
+    {
+      "domain": "steamcommunity.com",
+      "category": "gaming",
+      "note": "Cộng đồng trò chơi Steam"
+    },
+    {
+      "domain": "leagueoflegends.com",
+      "category": "gaming",
+      "note": "Trò chơi trực tuyến Liên Minh Huyền Thoại"
+    },
+    {
+      "domain": "riotgames.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi Riot Games"
+    },
+    {
+      "domain": "valorant.com",
+      "category": "gaming",
+      "note": "Trò chơi trực tuyến Valorant"
+    },
+    {
+      "domain": "garena.com",
+      "category": "gaming",
+      "note": "Nền tảng trò chơi Garena quốc tế"
+    },
+    {
+      "domain": "zingplay.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi ZingPlay"
+    },
+    {
+      "domain": "vnggames.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi VNGGames"
+    },
+    {
+      "domain": "friv.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi mini trên web Friv"
+    },
+    {
+      "domain": "y8.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi trực tuyến Y8"
+    },
+    {
+      "domain": "miniclip.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi trực tuyến Miniclip"
+    },
+    {
+      "domain": "armorgames.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi trình duyệt Armor Games"
+    },
+    {
+      "domain": "kongregate.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi trình duyệt Kongregate"
+    },
+    {
+      "domain": "itch.io",
+      "category": "gaming",
+      "note": "Cổng chia sẻ trò chơi độc lập"
+    },
+    {
+      "domain": "chess.com",
+      "category": "gaming",
+      "note": "Chơi cờ vua trực tuyến"
+    },
+    {
+      "domain": "lichess.org",
+      "category": "gaming",
+      "note": "Nền tảng cờ vua trực tuyến Lichess"
+    },
+    {
+      "domain": "playvalorant.com",
+      "category": "gaming",
+      "note": "Trang trò chơi Valorant"
+    },
+    {
+      "domain": "ea.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi Electronic Arts"
+    },
+    {
+      "domain": "ubisoft.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi Ubisoft"
+    },
+    {
+      "domain": "blizzard.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi Blizzard"
+    },
+    {
+      "domain": "battle.net",
+      "category": "gaming",
+      "note": "Dịch vụ trò chơi trực tuyến Battle.net"
+    },
+    {
+      "domain": "nintendo.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi Nintendo"
+    },
+    {
+      "domain": "playstation.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi PlayStation"
+    },
+    {
+      "domain": "xbox.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi Xbox"
+    },
+    {
+      "domain": "supercell.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi Supercell"
+    },
+    {
+      "domain": "hoyoverse.com",
+      "category": "gaming",
+      "note": "Cổng trò chơi HoYoverse"
+    },
+    {
+      "domain": "pubg.com",
+      "category": "gaming",
+      "note": "Trò chơi trực tuyến PUBG"
+    },
+    {
+      "domain": "pubgmobile.com",
+      "category": "gaming",
+      "note": "Trò chơi PUBG Mobile"
+    },
+    {
+      "domain": "freefiremobile.com",
+      "category": "gaming",
+      "note": "Cổng thông tin trò chơi Free Fire"
+    },
+    {
+      "domain": "blocked-sim-01.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #01 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-02.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #02 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-03.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #03 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-04.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #04 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-05.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #05 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-06.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #06 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-07.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #07 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-08.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #08 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-09.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #09 (RFC 2606)"
+    },
+    {
+      "domain": "blocked-sim-10.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng không phù hợp lứa tuổi #10 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-01.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #01 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-02.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #02 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-03.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #03 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-04.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #04 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-05.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #05 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-06.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #06 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-07.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #07 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-08.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #08 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-09.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #09 (RFC 2606)"
+    },
+    {
+      "domain": "restricted-sim-10.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng giới hạn độ tuổi #10 (RFC 2606)"
+    },
+    {
+      "domain": "unsafe-sim-01.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung không an toàn #01 (RFC 2606)"
+    },
+    {
+      "domain": "unsafe-sim-02.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung không an toàn #02 (RFC 2606)"
+    },
+    {
+      "domain": "unsafe-sim-03.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung không an toàn #03 (RFC 2606)"
+    },
+    {
+      "domain": "unsafe-sim-04.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung không an toàn #04 (RFC 2606)"
+    },
+    {
+      "domain": "unsafe-sim-05.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung không an toàn #05 (RFC 2606)"
+    },
+    {
+      "domain": "age-restricted-sim-01.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung giới hạn lứa tuổi #01 (RFC 2606)"
+    },
+    {
+      "domain": "age-restricted-sim-02.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung giới hạn lứa tuổi #02 (RFC 2606)"
+    },
+    {
+      "domain": "age-restricted-sim-03.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung giới hạn lứa tuổi #03 (RFC 2606)"
+    },
+    {
+      "domain": "age-restricted-sim-04.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung giới hạn lứa tuổi #04 (RFC 2606)"
+    },
+    {
+      "domain": "age-restricted-sim-05.example",
+      "category": "inappropriate",
+      "note": "Tên miền mô phỏng nội dung giới hạn lứa tuổi #05 (RFC 2606)"
+    },
+    {
+      "domain": "example.com",
+      "category": "unclassified",
+      "note": "Tên miền mẫu IANA trung tính"
+    },
+    {
+      "domain": "example.org",
+      "category": "unclassified",
+      "note": "Tên miền mẫu IANA trung tính"
+    },
+    {
+      "domain": "example.net",
+      "category": "unclassified",
+      "note": "Tên miền mẫu IANA trung tính"
+    },
+    {
+      "domain": "iana.org",
+      "category": "unclassified",
+      "note": "Tổ chức quản lý số và tên miền IANA"
+    },
+    {
+      "domain": "ietf.org",
+      "category": "unclassified",
+      "note": "Chuẩn kỹ thuật Internet IETF"
+    },
+    {
+      "domain": "w3.org",
+      "category": "unclassified",
+      "note": "Tổ chức tiêu chuẩn web W3C"
+    },
+    {
+      "domain": "python.org",
+      "category": "unclassified",
+      "note": "Trang chủ ngôn ngữ Python"
+    },
+    {
+      "domain": "pypi.org",
+      "category": "unclassified",
+      "note": "Kho gói phần mềm Python"
+    },
+    {
+      "domain": "github.com",
+      "category": "unclassified",
+      "note": "Kho lưu trữ mã nguồn GitHub"
+    },
+    {
+      "domain": "gitlab.com",
+      "category": "unclassified",
+      "note": "Kho lưu trữ mã nguồn GitLab"
+    },
+    {
+      "domain": "stackoverflow.com",
+      "category": "unclassified",
+      "note": "Diễn đàn hỏi đáp kỹ thuật lập trình"
+    },
+    {
+      "domain": "nchmf.gov.vn",
+      "category": "unclassified",
+      "note": "Trung tâm Dự báo Khí tượng Thủy văn Quốc gia"
+    },
+    {
+      "domain": "accuweather.com",
+      "category": "unclassified",
+      "note": "Dự báo thời tiết AccuWeather"
+    },
+    {
+      "domain": "weather.com",
+      "category": "unclassified",
+      "note": "Thông tin thời tiết Weather.com"
+    },
+    {
+      "domain": "timeanddate.com",
+      "category": "unclassified",
+      "note": "Tra cứu múi giờ và lịch"
+    },
+    {
+      "domain": "vnexpress.net",
+      "category": "unclassified",
+      "note": "Báo điện tử tin tức tổng hợp"
+    },
+    {
+      "domain": "tuoitre.vn",
+      "category": "unclassified",
+      "note": "Báo điện tử tin tức tổng hợp"
+    },
+    {
+      "domain": "thanhnien.vn",
+      "category": "unclassified",
+      "note": "Báo điện tử tin tức tổng hợp"
+    },
+    {
+      "domain": "dantri.com.vn",
+      "category": "unclassified",
+      "note": "Báo điện tử tin tức tổng hợp"
+    },
+    {
+      "domain": "vietnamnet.vn",
+      "category": "unclassified",
+      "note": "Báo điện tử tin tức tổng hợp"
+    },
+    {
+      "domain": "baochinhphu.vn",
+      "category": "unclassified",
+      "note": "Báo Điện tử Chính phủ"
+    },
+    {
+      "domain": "nhandan.vn",
+      "category": "unclassified",
+      "note": "Báo Nhân Dân điện tử"
+    },
+    {
+      "domain": "vtv.vn",
+      "category": "unclassified",
+      "note": "Đài Truyền hình Việt Nam"
+    },
+    {
+      "domain": "vov.vn",
+      "category": "unclassified",
+      "note": "Đài Tiếng nói Việt Nam"
+    },
+    {
+      "domain": "tiki.vn",
+      "category": "unclassified",
+      "note": "Thương mại điện tử và nhà sách trực tuyến"
+    },
+    {
+      "domain": "fahasa.com",
+      "category": "unclassified",
+      "note": "Hệ thống nhà sách trực tuyến Fahasa"
+    },
+    {
+      "domain": "vietnamairlines.com",
+      "category": "unclassified",
+      "note": "Thông tin hàng không dân dụng"
+    },
+    {
+      "domain": "dsvn.vn",
+      "category": "unclassified",
+      "note": "Đường sắt Việt Nam"
+    },
+    {
+      "domain": "unclassified-sim-01.example",
+      "category": "unclassified",
+      "note": "Tên miền mô phỏng nhóm chưa phân loại #01"
+    },
+    {
+      "domain": "unclassified-sim-02.example",
+      "category": "unclassified",
+      "note": "Tên miền mô phỏng nhóm chưa phân loại #02"
+    }
+  ]
+}
