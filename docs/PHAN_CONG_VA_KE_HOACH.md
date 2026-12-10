@@ -13,7 +13,7 @@ Thay vì đợi Server xong mới làm Agent hay đợi Agent xong mới làm UI
    - Cách làm độc lập: **TV1** chạy [mock_server_stub.py](../agent/net_sync/mock_server_stub.py) để tự test đồng bộ/WebSocket; **TV3** chạy [seed_demo.py](../server/seed_demo.py) để bơm dữ liệu mẫu vào SQLite làm xong toàn bộ API & biểu đồ Dashboard mà không cần Agent thật.
 2. **Ranh giới 2 (`Agent Network/Cache ↔ Agent OS/Enforcer`):**
    - Hợp đồng: Tệp JSON chính sách chuẩn [mock_policy.json](../agent/shared/mock_policy.json) và hàng đợi sự kiện cục bộ `EventRecord`.
-   - Cách làm độc lập: **TV1** nạp thẳng `mock_policy.json` vào `DnsPolicyEvaluator` để lọc DNS cổng `5353`/`53`; **TV2** nạp thẳng `mock_policy.json` vào `ScreenTimeAccountant` & `AppController` để đếm giờ, chặn `.exe` bằng `SHA-256` và hiển thị `Tray UI`.
+   - Cách làm độc lập: **TV1** nạp thẳng `mock_policy.json` vào `DnsPolicyEvaluator` để lọc DNS cổng `8000`/`53`; **TV2** nạp thẳng `mock_policy.json` vào `ScreenTimeAccountant` & `AppController` để đếm giờ, chặn `.exe` bằng `SHA-256` và hiển thị `Tray UI`.
 3. **Ranh giới 3 (`Windows Service SYSTEM ↔ Tray UI User`):**
    - Hợp đồng: HTTP nội bộ `http://127.0.0.1:17890` kèm Header `X-OGK-Local-Token`.
    - Cách làm độc lập: **TV2** sở hữu trọn vẹn cả 2 đầu của kênh IPC này nên tự chủ 100%.
@@ -33,7 +33,7 @@ Thay vì đợi Server xong mới làm Agent hay đợi Agent xong mới làm UI
 
 #### A. Hạng mục Mã nguồn (`/agent/net_sync/`)
 1. **DNS Proxy cục bộ `127.0.0.1:53` (`dns_proxy.py` + `dns_engine.py`):**
-   - Lắng nghe UDP & TCP cổng `53` (hoặc `5353` khi `OGK_DEV_MODE=1`) bằng `dnslib`, chuyển tiếp truy vấn hợp lệ lên Upstream DNS (`1.1.1.1`/`8.8.8.8`) có bộ nhớ đệm TTL ngắn.
+   - Lắng nghe UDP & TCP cổng `53` (hoặc `8000` khi `OGK_DEV_MODE=1`) bằng `dnslib`, chuyển tiếp truy vấn hợp lệ lên Upstream DNS (`1.1.1.1`/`8.8.8.8`) có bộ nhớ đệm TTL ngắn.
    - Chặn chính xác tên miền gốc và toàn bộ tên miền con (`*.domain`) với tỉ lệ chặn `≥ 95%` trên 50 miền test và `0%` dương tính giả trên 20 miền giáo dục (F2).
    - **Ưu tiên tuyệt đối NT6:** Miễn chặn cứng mọi lúc cho `tongdai111.vn`, cổng trường học, dịch vụ khẩn cấp.
    - **Cưỡng chế SafeSearch (F2 — BẮT BUỘC):** Trả bản ghi CNAME/IP ép `forcesafesearch.google.com`, `strict.bing.com` (kiểm chứng được bằng `nslookup` và trình duyệt).
@@ -131,7 +131,7 @@ Thay vì đợi Server xong mới làm Agent hay đợi Agent xong mới làm UI
 
 | Tuần | Mục tiêu chung | Thành viên 1 (Mạng & Sync) | Thành viên 2 (Windows OS & Tray) | Thành viên 3 (Server & Web UI) |
 |---|---|---|---|---|
-| **Tuần 1** | Chốt Contract & chạy Mock độc lập | Dựng UDP/TCP DNS Proxy cổng `5353` (`DEV_MODE`) với `mock_policy.json`; gom bộ 200 mục + 60 miền test an toàn. | Dựng bộ đếm giờ thực + idle >5p + monotonic clock + quét SHA-256 `.exe` chạy với `mock_policy.json`. | Khởi tạo DB SQLite WAL, Auth Argon2id/Cookie/CSRF, RBAC chống IDOR và `seed_demo.py`. |
+| **Tuần 1** | Chốt Contract & chạy Mock độc lập | Dựng UDP/TCP DNS Proxy cổng `8000` (`DEV_MODE`) với `mock_policy.json`; gom bộ 200 mục + 60 miền test an toàn. | Dựng bộ đếm giờ thực + idle >5p + monotonic clock + quét SHA-256 `.exe` chạy với `mock_policy.json`. | Khởi tạo DB SQLite WAL, Auth Argon2id/Cookie/CSRF, RBAC chống IDOR và `seed_demo.py`. |
 | **Tuần 2** | Hoàn thiện Lõi Nghiệp vụ từng nhánh | Thêm ép SafeSearch, chặn DoH canary/endpoints, lưu SQLite cục bộ + kiểm tra HMAC policy với `mock_server_stub`. | Xây dựng `Tray UI` (`pystray` + `CustomTkinter`) + IPC cục bộ: đồng hồ, popup lý do chặn, xin thêm giờ, 20-20-20. | Hoàn thiện API `/enroll`, `/policy` (ký HMAC), `/events` (chống trùng, xóa 90 ngày) và WebSocket hub. |
 | **Tuần 3** | Đóng gói Bảo mật & Giao diện hoàn chỉnh | Hoàn thiện `sync_client` (TLS Cert Pinning, refresh token, offline queue) + khóa DNS/Firewall trên Máy ảo Windows. | Đóng gói `LocalSystem` Windows Service (`pywin32`), ACL `ProgramData`, SCM tự bật lại, watchdog mất icon tự dừng, gỡ bằng mật khẩu. | Hoàn thiện toàn bộ giao diện Jinja2 + HTMX + Chart.js cho Phụ huynh (mobile) & `child-view` cho Trẻ + xuất CSV. |
 | **Tuần 4** | **Ghép nối Tích hợp (Plug-in)** qua LAN/Tailscale | Trỏ `sync_client` từ Mock sang `OGK-Server` thật của TV3; nối `local_store` với Service của TV2. | Ghép `win_service.py` gọi vòng đời `dns_proxy` + `ws_listener` của TV1; test lệnh khẩn WS khóa/cộng giờ `< 5s`. | Cấp chứng chỉ TLS nội bộ cho IP LAN/Tailscale; chạy trọn bộ 5 kịch bản tích hợp `IT-01..IT-05`. |
