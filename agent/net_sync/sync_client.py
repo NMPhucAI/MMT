@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 import hashlib
 import hmac
 import logging
@@ -13,6 +14,7 @@ import re
 import socket
 import ssl
 import threading
+import time
 from typing import Any
 from urllib.parse import urlparse
 
@@ -26,11 +28,12 @@ from agent.net_sync.local_store import (
     CachedPolicyRecord,
     DeviceCredentials,
     LocalStore,
+    LocalStoreError,
     PolicyIntegrityError,
     hash_device_fingerprint,
 )
 from agent.shared.config import AgentConfig
-from agent.shared.contracts import PolicyPayload, SignedPolicyEnvelope
+from agent.shared.contracts import PolicyPayload, SignedPolicyEnvelope, UrgentCommandType
 
 logger = logging.getLogger(__name__)
 
@@ -444,6 +447,84 @@ class StartupPolicyResult:
     days_offline: float | None
 
 
+@dataclass(frozen=True)
+class HeartbeatResult:
+    """Kết quả một lần gửi nhịp tim 60 giây và xử lý lệnh khẩn từ OGK-Server.
+
+    Attributes:
+        latest_policy_version: Phiên bản chính sách mới nhất máy chủ báo về.
+        server_utc_iso: Mốc thời gian UTC chuẩn ISO-8601 từ máy chủ.
+        clock_drift_sec: Độ lệch đồng hồ cục bộ so với máy chủ tính bằng giây.
+        pending_commands: Danh sách lệnh khẩn nhận được trong chu kỳ này.
+        policy_updated: `True` nếu đã tải và áp dụng bản chính sách mới trong nhịp tim.
+    """
+
+    latest_policy_version: int
+    server_utc_iso: str
+    clock_drift_sec: float
+    pending_commands: list[dict[str, Any]]
+    policy_updated: bool
+
+
+@dataclass(frozen=True)
+class EventFlushResult:
+    """Kết quả đồng bộ các lô sự kiện ngoại tuyến lên OGK-Server.
+
+    Attributes:
+        batches_sent: Số lô sự kiện đã gửi và được máy chủ xác nhận thành công.
+        events_attempted: Tổng số sự kiện trong các lô đã gửi thành công.
+        accepted_count: Tổng số sự kiện mới được máy chủ ghi nhận.
+        deduplicated_count: Tổng số sự kiện trùng `idempotency_key` đã được khử trùng.
+        acked_count: Tổng số bản ghi trong `LocalStore` đã chuyển sang trạng thái `synced`.
+    """
+
+    batches_sent: int
+    events_attempted: int
+    accepted_count: int
+    deduplicated_count: int
+    acked_count: int
+
+
+@dataclass(frozen=True)
+class SyncCycleResult:
+    """Kết quả thực thi một chu kỳ đồng bộ đầy đủ (khôi phục, dọn hạn, nhịp tim, đẩy sự kiện).
+
+    Attributes:
+        heartbeat: Kết quả gửi nhịp tim nếu thành công, hoặc `None` nếu lỗi trước hoặc trong nhịp tim.
+        events: Kết quả đẩy lô sự kiện nếu thành công, hoặc `None` nếu chưa chạy hoặc gặp lỗi.
+        purged_expired: Số bản ghi sự kiện quá hạn lưu trữ đã bị xóa trong chu kỳ.
+        error: Ngoại lệ có thể phục hồi (`SyncError` hoặc `LocalStoreError`) nếu chu kỳ thất bại.
+    """
+
+    heartbeat: HeartbeatResult | None
+    events: EventFlushResult | None
+    purged_expired: int
+    error: Exception | None
+
+
+def _parse_utc_iso(raw: str) -> datetime:
+    """Phân tích chuỗi thời gian ISO-8601 có múi giờ về đối tượng `datetime` UTC.
+
+    Args:
+        raw: Chuỗi thời gian chuẩn ISO-8601 (chấp nhận hậu tố `Z`).
+
+    Returns:
+        Đối tượng `datetime` đã chuẩn hóa về múi giờ UTC.
+
+    Raises:
+        ValueError: Nếu chuỗi rỗng, sai định dạng hoặc thiếu thông tin múi giờ.
+    """
+    normalized = raw.strip()
+    if not normalized:
+        raise ValueError("Chuỗi thời gian không được rỗng.")
+    if normalized.endswith(("Z", "z")):
+        normalized = normalized[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(normalized)
+    if parsed.tzinfo is None:
+        raise ValueError(f"Chuỗi thời gian thiếu thông tin múi giờ: {raw!r}")
+    return parsed.astimezone(timezone.utc)
+
+
 class SyncClient:
     """Máy khách đồng bộ HTTPS TLS 1.2+ kèm ghim chứng chỉ SHA-256 cho OGK-Agent."""
 
@@ -472,6 +553,10 @@ class SyncClient:
         self._on_policy_updated = on_policy_updated
         self._on_command = on_command
         self._closed = False
+        self._stop_event: threading.Event | None = None
+        self._thread: threading.Thread | None = None
+        self._recovered_in_flight = False
+        self._last_purge_monotonic: float | None = None
 
         if http_client is None:
             transport = PinnedHTTPTransport(
@@ -491,7 +576,11 @@ class SyncClient:
             self._owns_client = False
 
     def close(self) -> None:
-        """Đóng `httpx.Client` nội bộ nếu đối tượng này được tạo bởi `SyncClient`."""
+        """Dừng vòng lặp đồng bộ nền và đóng `httpx.Client` nội bộ nếu do `SyncClient` tạo."""
+        with self._lock:
+            if self._closed:
+                return
+        self.stop()
         with self._lock:
             if self._closed:
                 return
@@ -926,3 +1015,409 @@ class SyncClient:
             record=record,
             updated=updated,
         )
+
+    def send_heartbeat(
+        self,
+        *,
+        used_sec_today: int = 0,
+        clock_drift_sec: float | None = None,
+    ) -> HeartbeatResult:
+        """Gửi nhịp tim tới `POST /commands/heartbeat`, cập nhật chính sách và xử lý lệnh khẩn.
+
+        Args:
+            used_sec_today: Tổng thời gian sử dụng trong ngày tính bằng giây (`>= 0`).
+            clock_drift_sec: Độ lệch đồng hồ báo cáo thủ công (giây); truyền `None` để lấy
+                giá trị đo được gần nhất từ `sync_state` (mặc định `0.0`).
+
+        Returns:
+            `HeartbeatResult` chứa phiên bản chính sách mới nhất, giờ máy chủ, độ lệch đồng hồ,
+            danh sách lệnh chờ và cờ cập nhật chính sách.
+
+        Raises:
+            ValueError: Nếu `used_sec_today < 0` hoặc `clock_drift_sec` không phải số hợp lệ.
+            CertificatePinningError: Nếu chứng chỉ TLS máy chủ không khớp mã ghim.
+            SyncAuthError: Nếu chưa ghép đôi thiết bị hoặc xác thực token thất bại.
+            SyncNetworkError: Nếu lỗi kết nối hoặc máy chủ trả lỗi 5xx.
+            SyncProtocolError: Nếu máy chủ trả mã khác 200 hoặc cấu trúc JSON không hợp lệ.
+            PolicyIntegrityError: Nếu chính sách tải về sai chữ ký `HMAC-SHA256`.
+            PolicyDowngradeError: Nếu chính sách tải về có phiên bản thấp hơn bản đang lưu.
+        """
+        if isinstance(used_sec_today, bool) or not isinstance(used_sec_today, int) or used_sec_today < 0:
+            raise ValueError("used_sec_today phải là số nguyên >= 0.")
+
+        creds = self._store.load_credentials()
+        if creds is None:
+            raise SyncAuthError("Thiết bị chưa được ghép đôi với OGK-Server.")
+
+        info = self._store.get_policy_info()
+        policy_version = info.policy_version if info is not None else 0
+
+        if clock_drift_sec is not None:
+            if isinstance(clock_drift_sec, bool) or not isinstance(clock_drift_sec, (int, float)):
+                raise ValueError("clock_drift_sec phải là số thực.")
+            reported_drift = float(clock_drift_sec)
+        else:
+            raw_drift = self._store.get_sync_state("last_clock_drift_sec")
+            if raw_drift is None:
+                reported_drift = 0.0
+            else:
+                try:
+                    reported_drift = float(raw_drift)
+                except ValueError:
+                    logger.warning(
+                        "Giá trị last_clock_drift_sec không hợp lệ (%r); dùng 0.0.",
+                        raw_drift,
+                    )
+                    reported_drift = 0.0
+
+        response = self._request_authenticated(
+            "POST",
+            "/commands/heartbeat",
+            json_body={
+                "device_id": creds.device_id,
+                "policy_version": policy_version,
+                "used_sec_today": int(used_sec_today),
+                "clock_drift_sec": float(reported_drift),
+            },
+        )
+        if response.status_code != 200:
+            raise SyncProtocolError(
+                f"Phản hồi bất thường từ POST /commands/heartbeat: HTTP {response.status_code}."
+            )
+
+        data = self._parse_json_dict(response, context="POST /commands/heartbeat")
+        latest_policy_version = data.get("latest_policy_version")
+        if (
+            not isinstance(latest_policy_version, int)
+            or isinstance(latest_policy_version, bool)
+            or latest_policy_version < 0
+        ):
+            raise SyncProtocolError(
+                "Phản hồi POST /commands/heartbeat thiếu hoặc sai kiểu 'latest_policy_version'."
+            )
+
+        server_utc_iso = data.get("server_utc_iso")
+        if not isinstance(server_utc_iso, str) or not server_utc_iso.strip():
+            raise SyncProtocolError(
+                "Phản hồi POST /commands/heartbeat thiếu hoặc sai kiểu 'server_utc_iso'."
+            )
+        try:
+            parsed_server_utc = _parse_utc_iso(server_utc_iso)
+        except ValueError as exc:
+            raise SyncProtocolError(
+                f"Trường 'server_utc_iso' trong POST /commands/heartbeat không hợp lệ: {exc}"
+            ) from exc
+
+        raw_commands = data.get("pending_commands")
+        if not isinstance(raw_commands, list):
+            raise SyncProtocolError(
+                "Phản hồi POST /commands/heartbeat thiếu hoặc sai kiểu danh sách 'pending_commands'."
+            )
+        pending_commands: list[dict[str, Any]] = []
+        for raw_cmd in raw_commands:
+            if not isinstance(raw_cmd, dict):
+                raise SyncProtocolError(
+                    "Mỗi phần tử trong 'pending_commands' phải là đối tượng từ điển."
+                )
+            pending_commands.append(dict(raw_cmd))
+
+        measured_drift = (datetime.now(timezone.utc) - parsed_server_utc).total_seconds()
+        self._store.set_sync_state("last_heartbeat_utc", server_utc_iso)
+        self._store.set_sync_state("last_clock_drift_sec", f"{measured_drift:.3f}")
+
+        if latest_policy_version > policy_version or policy_version == 0:
+            self.fetch_and_apply_policy(synced_at_iso=server_utc_iso)
+            policy_updated = True
+        else:
+            self._store.touch_policy_sync(server_utc_iso)
+            policy_updated = False
+
+        for cmd in pending_commands:
+            cmd_type = cmd.get("cmd_type")
+            if cmd_type == UrgentCommandType.WIPE_CHILD_DATA.value:
+                params = cmd.get("params")
+                raw_child_id = params.get("child_id") if isinstance(params, dict) else None
+                target_child_id = (
+                    raw_child_id.strip()
+                    if isinstance(raw_child_id, str) and raw_child_id.strip()
+                    else creds.child_id
+                )
+                self._store.wipe_child_data(
+                    child_id=target_child_id,
+                    wipe_policy=True,
+                    wipe_credentials=False,
+                )
+                with self._lock:
+                    policy_cb = self._on_policy_updated
+                if policy_cb is not None:
+                    policy_cb(load_default_policy_6_11())
+            elif cmd_type == UrgentCommandType.SYNC_POLICY_NOW.value:
+                self.fetch_and_apply_policy(synced_at_iso=server_utc_iso)
+                policy_updated = True
+
+            with self._lock:
+                cmd_cb = self._on_command
+            if cmd_cb is not None:
+                try:
+                    cmd_cb(dict(cmd))
+                except Exception:
+                    logger.exception(
+                        "Lỗi khi thực thi callback on_command cho lệnh %r.",
+                        cmd_type,
+                    )
+
+        return HeartbeatResult(
+            latest_policy_version=latest_policy_version,
+            server_utc_iso=server_utc_iso,
+            clock_drift_sec=measured_drift,
+            pending_commands=pending_commands,
+            policy_updated=policy_updated,
+        )
+
+    def flush_events(
+        self,
+        *,
+        batch_size: int | None = None,
+        max_batches: int = 10,
+    ) -> EventFlushResult:
+        """Đẩy các lô sự kiện `pending` từ `LocalStore` lên `POST /events/batch`.
+
+        Nếu quá trình gửi hoặc giải mã phản hồi gặp lỗi, lô đang ở trạng thái `in_flight`
+        được hoàn trả về `pending` (giữ nguyên `idempotency_key`) trước khi ném lại ngoại lệ.
+
+        Args:
+            batch_size: Số sự kiện tối đa mỗi lô; mặc định lấy `config.batch_size`.
+            max_batches: Số lô tối đa gửi trong một lần gọi (`>= 1`).
+
+        Returns:
+            `EventFlushResult` tổng hợp số lô và số lượng sự kiện đã xử lý.
+
+        Raises:
+            ValueError: Nếu `batch_size < 1`, `max_batches < 1` hoặc sự kiện vi phạm `validate_strict()`.
+            CertificatePinningError: Nếu chứng chỉ TLS máy chủ không khớp mã ghim.
+            SyncAuthError: Nếu xác thực thiết bị thất bại.
+            SyncNetworkError: Nếu lỗi kết nối hoặc máy chủ trả lỗi 5xx.
+            SyncProtocolError: Nếu máy chủ trả lỗi 4xx khác hoặc JSON phản hồi không hợp lệ.
+        """
+        resolved_batch_size = self._config.batch_size if batch_size is None else batch_size
+        if (
+            isinstance(resolved_batch_size, bool)
+            or not isinstance(resolved_batch_size, int)
+            or resolved_batch_size < 1
+        ):
+            raise ValueError("batch_size phải là số nguyên >= 1.")
+        if isinstance(max_batches, bool) or not isinstance(max_batches, int) or max_batches < 1:
+            raise ValueError("max_batches phải là số nguyên >= 1.")
+
+        batches_sent = 0
+        events_attempted = 0
+        accepted_count = 0
+        deduplicated_count = 0
+        acked_count = 0
+
+        for _ in range(max_batches):
+            batch_id, items = self._store.claim_pending_batch(limit=resolved_batch_size)
+            if not items:
+                break
+
+            try:
+                payload_items: list[dict[str, Any]] = []
+                for item in items:
+                    item.event.validate_strict()
+                    payload_items.append(
+                        {
+                            "idempotency_key": item.idempotency_key,
+                            "event": asdict(item.event),
+                        }
+                    )
+
+                response = self._request_authenticated(
+                    "POST",
+                    "/events/batch",
+                    json_body={"batch_id": batch_id, "items": payload_items},
+                )
+                if response.status_code != 200:
+                    raise SyncProtocolError(
+                        f"Phản hồi bất thường từ POST /events/batch: HTTP {response.status_code}."
+                    )
+
+                data = self._parse_json_dict(response, context="POST /events/batch")
+                raw_accepted = data.get("accepted_count")
+                raw_dedup = data.get("deduplicated_count")
+                if (
+                    not isinstance(raw_accepted, int)
+                    or isinstance(raw_accepted, bool)
+                    or raw_accepted < 0
+                    or not isinstance(raw_dedup, int)
+                    or isinstance(raw_dedup, bool)
+                    or raw_dedup < 0
+                ):
+                    raise SyncProtocolError(
+                        "Phản hồi POST /events/batch thiếu hoặc sai kiểu 'accepted_count'/'deduplicated_count'."
+                    )
+
+                raw_ack_keys = data.get("acknowledged_keys")
+                ack_keys: list[str] | None = None
+                if raw_ack_keys is not None:
+                    if not isinstance(raw_ack_keys, list) or not all(
+                        isinstance(key, str) and key.strip() for key in raw_ack_keys
+                    ):
+                        raise SyncProtocolError(
+                            "Trường 'acknowledged_keys' trong POST /events/batch phải là danh sách chuỗi hợp lệ."
+                        )
+                    ack_keys = list(raw_ack_keys)
+            except Exception:
+                self._store.requeue_in_flight(batch_id)
+                raise
+
+            acked = self._store.ack_batch(batch_id, acknowledged_keys=ack_keys)
+            batches_sent += 1
+            events_attempted += len(items)
+            accepted_count += raw_accepted
+            deduplicated_count += raw_dedup
+            acked_count += acked
+
+            if len(items) < resolved_batch_size:
+                break
+
+        return EventFlushResult(
+            batches_sent=batches_sent,
+            events_attempted=events_attempted,
+            accepted_count=accepted_count,
+            deduplicated_count=deduplicated_count,
+            acked_count=acked_count,
+        )
+
+    def sync_once(self, *, used_sec_today: int = 0) -> SyncCycleResult:
+        """Thực thi một chu kỳ đồng bộ: khôi phục `in_flight`, dọn sự kiện quá hạn, gửi nhịp tim và đẩy lô sự kiện.
+
+        Args:
+            used_sec_today: Tổng thời gian sử dụng trong ngày tính bằng giây (`>= 0`).
+
+        Returns:
+            `SyncCycleResult` chứa kết quả từng bước và ngoại lệ `error` nếu có lỗi có thể phục hồi.
+
+        Raises:
+            ValueError: Nếu `used_sec_today < 0`.
+        """
+        if isinstance(used_sec_today, bool) or not isinstance(used_sec_today, int) or used_sec_today < 0:
+            raise ValueError("used_sec_today phải là số nguyên >= 0.")
+
+        purged = 0
+        heartbeat: HeartbeatResult | None = None
+        events: EventFlushResult | None = None
+        try:
+            with self._lock:
+                should_recover = not self._recovered_in_flight
+                now_mono = time.monotonic()
+                should_purge = (
+                    self._last_purge_monotonic is None
+                    or (now_mono - self._last_purge_monotonic) >= 86400.0
+                )
+
+            if should_recover:
+                self._store.requeue_in_flight()
+                with self._lock:
+                    self._recovered_in_flight = True
+
+            if should_purge:
+                purged = self._store.purge_expired_events(
+                    retention_days=self._config.retention_days
+                )
+                with self._lock:
+                    self._last_purge_monotonic = time.monotonic()
+
+            heartbeat = self.send_heartbeat(used_sec_today=used_sec_today)
+            events = self.flush_events()
+            return SyncCycleResult(
+                heartbeat=heartbeat,
+                events=events,
+                purged_expired=purged,
+                error=None,
+            )
+        except (SyncError, LocalStoreError) as exc:
+            logger.warning("Chu kỳ đồng bộ gặp lỗi có thể phục hồi: %s", exc)
+            return SyncCycleResult(
+                heartbeat=heartbeat,
+                events=events,
+                purged_expired=purged,
+                error=exc,
+            )
+
+    def _run_loop(
+        self,
+        stop_event: threading.Event,
+        used_sec_provider: Callable[[], int] | None,
+    ) -> None:
+        """Chạy vòng lặp đồng bộ nền định kỳ cho tới khi `stop_event` được bật.
+
+        Args:
+            stop_event: Cờ sự kiện báo hiệu dừng vòng lặp.
+            used_sec_provider: Hàm cung cấp số giây đã dùng trong ngày (tùy chọn).
+        """
+        while not stop_event.is_set():
+            used_sec = 0
+            if used_sec_provider is not None:
+                try:
+                    used_sec = int(used_sec_provider())
+                except Exception:
+                    logger.exception("Lỗi khi đọc used_sec_provider trong vòng lặp đồng bộ.")
+                    used_sec = 0
+            try:
+                self.sync_once(used_sec_today=used_sec)
+            except Exception:
+                logger.exception("Lỗi không mong đợi trong vòng lặp đồng bộ nền.")
+            if stop_event.wait(self._config.heartbeat_interval_sec):
+                break
+
+    def start(self, *, used_sec_provider: Callable[[], int] | None = None) -> None:
+        """Khởi động luồng nền đồng bộ định kỳ theo `config.heartbeat_interval_sec`.
+
+        Args:
+            used_sec_provider: Hàm trả về số giây sử dụng trong ngày mỗi chu kỳ (tùy chọn).
+
+        Raises:
+            RuntimeError: Nếu `SyncClient` đã đóng hoặc vòng lặp nền đang chạy.
+        """
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("Không thể khởi động vòng lặp đồng bộ sau khi SyncClient đã đóng.")
+            if self._thread is not None and self._thread.is_alive():
+                raise RuntimeError("Vòng lặp đồng bộ nền đang chạy.")
+
+            stop_event = threading.Event()
+            self._stop_event = stop_event
+            self._recovered_in_flight = False
+            self._last_purge_monotonic = None
+
+            thread = threading.Thread(
+                target=self._run_loop,
+                args=(stop_event, used_sec_provider),
+                name="ogk-sync-loop",
+                daemon=True,
+            )
+            self._thread = thread
+            thread.start()
+
+    def stop(self, timeout: float = 5.0) -> None:
+        """Dừng luồng đồng bộ nền một cách an toàn và chờ luồng kết thúc.
+
+        Args:
+            timeout: Thời gian chờ tối đa khi gọi `thread.join()` tính bằng giây (`>= 0`).
+
+        Raises:
+            ValueError: Nếu `timeout < 0`.
+        """
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0:
+            raise ValueError("timeout phải là số thực >= 0.")
+
+        with self._lock:
+            stop_event = self._stop_event
+            thread = self._thread
+            self._stop_event = None
+            self._thread = None
+
+        if stop_event is not None:
+            stop_event.set()
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=float(timeout))

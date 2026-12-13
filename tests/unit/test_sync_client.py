@@ -582,3 +582,214 @@ class TestSyncClient(unittest.TestCase):
                         second = sync.fetch_and_apply_policy()
                         self.assertTrue(first.updated)
                         self.assertFalse(second.updated)
+
+    def test_08_heartbeat_updates_sync_timestamp_clock_drift_and_pulls_newer_policy(self) -> None:
+        from agent.net_sync.dns_engine import load_default_policy_6_11
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
+        from agent.net_sync.sync_client import SyncClient, SyncClientConfig
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        applied_versions: list[int] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="sync-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-demo-binh", code="HB123456")
+                cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="sync-secret",
+                    ca_cert_path=server.cert_path,
+                )
+                with LocalStore(":memory:", protector=protector) as store:
+                    with SyncClient(
+                        cfg, store, on_policy_updated=lambda p: applied_versions.append(p.policy_version)
+                    ) as sync:
+                        sync.enroll(code, raw_fingerprint="hw-04", hostname="WIN11-04")
+                        hb1 = sync.send_heartbeat(used_sec_today=120)
+                        self.assertTrue(hb1.policy_updated)
+                        self.assertEqual(applied_versions, [1])
+                        self.assertIsNotNone(store.get_sync_state("last_heartbeat_utc"))
+                        self.assertIsNotNone(store.get_sync_state("last_clock_drift_sec"))
+
+                        hb2 = sync.send_heartbeat(used_sec_today=180)
+                        self.assertFalse(hb2.policy_updated)
+                        self.assertEqual(applied_versions, [1])
+
+                        pol_v4 = load_default_policy_6_11()
+                        pol_v4.policy_version = 4
+                        pol_v4.child_id = "child-demo-binh"
+                        server.set_policy(pol_v4)
+
+                        hb3 = sync.send_heartbeat(used_sec_today=240)
+                        self.assertTrue(hb3.policy_updated)
+                        self.assertEqual(hb3.latest_policy_version, 4)
+                        self.assertEqual(applied_versions, [1, 4])
+
+    def test_09_heartbeat_dispatches_commands_and_handles_wipe_child_data(self) -> None:
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
+        from agent.net_sync.sync_client import SyncClient, SyncClientConfig
+        from agent.shared.contracts import EventRecord, EventType, UrgentCommandType
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        seen_cmds: list[str] = []
+        applied_ids: list[str] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="sync-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-demo-binh", code="CMD12345")
+                cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="sync-secret",
+                    ca_cert_path=server.cert_path,
+                )
+                with LocalStore(":memory:", protector=protector) as store:
+                    with SyncClient(
+                        cfg,
+                        store,
+                        on_policy_updated=lambda p: applied_ids.append(p.policy_id),
+                        on_command=lambda cmd: seen_cmds.append(str(cmd["cmd_type"])),
+                    ) as sync:
+                        enrolled = sync.enroll(code, raw_fingerprint="hw-05", hostname="WIN11-05")
+                        sync.fetch_and_apply_policy()
+                        store.enqueue_event(
+                            EventRecord(
+                                ts="2026-12-13T05:00:00Z",
+                                device_id=enrolled.credentials.device_id,
+                                child_id="child-demo-binh",
+                                type=EventType.DOMAIN_QUERY.value,
+                                subject="wikipedia.org",
+                                duration_sec=0,
+                                policy_id="pol-demo-001",
+                            )
+                        )
+                        server.queue_command(
+                            enrolled.credentials.device_id,
+                            UrgentCommandType.ADD_TIME_15M.value,
+                            params={"minutes": 15},
+                        )
+                        server.queue_command(
+                            enrolled.credentials.device_id,
+                            UrgentCommandType.WIPE_CHILD_DATA.value,
+                            params={"child_id": "child-demo-binh"},
+                        )
+
+                        hb = sync.send_heartbeat()
+                        self.assertEqual(len(hb.pending_commands), 2)
+                        self.assertEqual(
+                            seen_cmds,
+                            [UrgentCommandType.ADD_TIME_15M.value, UrgentCommandType.WIPE_CHILD_DATA.value],
+                        )
+                        self.assertEqual(store.count_events(child_id="child-demo-binh"), 0)
+                        self.assertIsNone(store.get_policy_info())
+                        self.assertEqual(applied_ids[-1], "pol-default-6-11")
+
+    def test_10_flush_events_requeues_on_failure_and_deduplicates_on_retry(self) -> None:
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
+        from agent.net_sync.sync_client import SyncClient, SyncClientConfig, SyncNetworkError
+        from agent.shared.contracts import EventRecord, EventType
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="sync-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-demo-binh", code="EVT12345")
+                cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="sync-secret",
+                    ca_cert_path=server.cert_path,
+                )
+                with LocalStore(":memory:", protector=protector) as store:
+                    with SyncClient(cfg, store) as sync:
+                        enrolled = sync.enroll(code, raw_fingerprint="hw-06", hostname="WIN11-06")
+                        for idx in range(10):
+                            store.enqueue_event(
+                                EventRecord(
+                                    ts=f"2026-12-13T05:00:{idx:02d}Z",
+                                    device_id=enrolled.credentials.device_id,
+                                    child_id="child-demo-binh",
+                                    type=EventType.DOMAIN_QUERY.value,
+                                    subject=f"edu-{idx}.wikipedia.org",
+                                    duration_sec=0,
+                                    policy_id="pol-demo-001",
+                                )
+                            )
+
+                        server.inject_events_failure(status_code=500, store_before_fail=True, count=1)
+                        with self.assertRaises(SyncNetworkError):
+                            sync.flush_events(batch_size=10)
+
+                        self.assertEqual(store.count_events(status="pending"), 10)
+                        self.assertEqual(store.count_events(status="in_flight"), 0)
+                        self.assertEqual(len(server.stored_events), 10)
+
+                        retry_res = sync.flush_events(batch_size=10)
+                        self.assertEqual(retry_res.batches_sent, 1)
+                        self.assertEqual(retry_res.accepted_count, 0)
+                        self.assertEqual(retry_res.deduplicated_count, 10)
+                        self.assertEqual(retry_res.acked_count, 10)
+                        self.assertEqual(store.count_events(status="synced"), 10)
+                        self.assertEqual(len(server.stored_events), 10)
+
+    def test_11_background_sync_loop_recovers_in_flight_and_purges_expired_events(self) -> None:
+        from datetime import datetime, timedelta, timezone
+        import time
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
+        from agent.net_sync.sync_client import SyncClient, SyncClientConfig
+        from agent.shared.contracts import EventRecord, EventType
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        now_utc = datetime.now(timezone.utc)
+        old_iso = (now_utc - timedelta(days=120)).isoformat().replace("+00:00", "Z")
+        fresh_iso = now_utc.isoformat().replace("+00:00", "Z")
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="sync-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-demo-binh", code="BG123456")
+                cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="sync-secret",
+                    ca_cert_path=server.cert_path,
+                    heartbeat_interval_sec=0.05,
+                )
+                with LocalStore(":memory:", protector=protector) as store:
+                    with SyncClient(cfg, store) as sync:
+                        enrolled = sync.enroll(code, raw_fingerprint="hw-07", hostname="WIN11-07")
+                        store.enqueue_event(
+                            EventRecord(
+                                ts=old_iso,
+                                device_id=enrolled.credentials.device_id,
+                                child_id="child-demo-binh",
+                                type=EventType.DOMAIN_QUERY.value,
+                                subject="old-record.org",
+                                duration_sec=0,
+                                policy_id="pol-demo-001",
+                            )
+                        )
+                        store.enqueue_event(
+                            EventRecord(
+                                ts=fresh_iso,
+                                device_id=enrolled.credentials.device_id,
+                                child_id="child-demo-binh",
+                                type=EventType.DOMAIN_QUERY.value,
+                                subject="fresh-record.org",
+                                duration_sec=0,
+                                policy_id="pol-demo-001",
+                            )
+                        )
+                        store.claim_pending_batch(limit=10)
+                        self.assertEqual(store.count_events(status="in_flight"), 2)
+
+                        sync.start()
+                        try:
+                            deadline = time.monotonic() + 2.0
+                            while time.monotonic() < deadline and store.count_events(status="synced") < 1:
+                                time.sleep(0.02)
+                        finally:
+                            sync.stop()
+
+                        self.assertEqual(store.count_events(status="synced"), 1)
+                        self.assertEqual(store.count_events(), 1)
+                        self.assertEqual(len(server.stored_events), 1)
