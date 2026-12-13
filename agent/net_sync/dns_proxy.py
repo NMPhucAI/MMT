@@ -1,4 +1,4 @@
-"""Local DNS policy proxy for the OGK Agent."""
+"""Máy chủ DNS Proxy cục bộ áp dụng chính sách lọc cho OGK-Agent."""
 
 from __future__ import annotations
 
@@ -37,6 +37,14 @@ from agent.shared.contracts import EventRecord, PolicyPayload
 
 @dataclass
 class CacheEntry:
+    """Mục bộ nhớ đệm phản hồi DNS lưu theo mốc thời gian đơn điệu.
+
+    Attributes:
+        wire: Gói tin phản hồi DNS dạng nhị phân đã đóng gói.
+        created: Mốc `time.monotonic()` lúc tạo mục đệm.
+        expires: Mốc `time.monotonic()` hết hạn của mục đệm.
+    """
+
     wire: bytes
     created: float
     expires: float
@@ -89,6 +97,13 @@ def _read_exact(sock: socket.socket, size: int) -> bytes:
 
 
 class DnsProxy:
+    """Máy chủ DNS Proxy cục bộ (UDP và TCP) áp dụng chính sách lọc của OGK-Agent.
+
+    Hỗ trợ chuyển tiếp truy vấn hợp lệ lên upstream DNS kèm bộ nhớ đệm LRU có giảm TTL,
+    cưỡng chế SafeSearch, vô hiệu hóa DoH, nạp nóng chính sách/danh mục và phát sự kiện
+    `EventRecord` bất đồng bộ.
+    """
+
     def __init__(
         self,
         policy: PolicyPayload,
@@ -101,6 +116,25 @@ class DnsProxy:
         device_id: str = "",
         timeout: float = 3.0,
     ) -> None:
+        """Khởi tạo DNS Proxy cục bộ.
+
+        Args:
+            policy: Chính sách DNS ban đầu cần áp dụng.
+            host: Địa chỉ IPv4 loopback để lắng nghe (mặc định: `"127.0.0.1"`).
+            port: Cổng UDP/TCP lắng nghe; truyền `0` để hệ điều hành tự cấp cổng
+                (mặc định: `8000`).
+            upstream: Cặp `(host, port)` của máy chủ DNS thượng nguồn IPv4
+                (mặc định: `("1.1.1.1", 53)`).
+            catalog: Bảng phân loại tên miền; nếu `None` sẽ tự nạp danh mục mặc định.
+            on_decision: Hàm callback nhận `(DnsDecision, PolicyPayload)` trên luồng nền.
+            on_event: Hàm callback nhận `EventRecord` 7 trường khi `device_id` khác rỗng.
+            device_id: Mã định danh thiết bị dùng khi tạo `EventRecord` (mặc định: `""`).
+            timeout: Thời gian chờ tối đa tính bằng giây cho truy vấn upstream (mặc định: `3.0`).
+
+        Raises:
+            ValueError: Nếu `host` không phải IPv4 loopback, `upstream` không phải IPv4,
+                hoặc `upstream` trỏ ngược về chính proxy.
+        """
         bind_ip = ipaddress.ip_address(host)
         upstream_ip = ipaddress.ip_address(upstream[0])
         if bind_ip.version != 4 or not bind_ip.is_loopback:
@@ -131,11 +165,25 @@ class DnsProxy:
 
     @property
     def address(self) -> tuple[str, int]:
+        """Trả về địa chỉ `(host, port)` thực tế mà DNS Proxy đang lắng nghe.
+
+        Returns:
+            Cặp `(host, port)` đã bind thành công trên socket UDP/TCP.
+
+        Raises:
+            RuntimeError: Nếu proxy chưa được khởi chạy bằng `start()`.
+        """
         if self._udp is None:
             raise RuntimeError("DNS proxy has not started")
         return self._udp.server_address
 
     def start(self) -> None:
+        """Khởi chạy đồng thời máy chủ UDP, TCP và luồng phát thông báo nền.
+
+        Raises:
+            RuntimeError: Nếu proxy đang ở trạng thái chạy.
+            OSError: Nếu không thể bind cổng UDP hoặc TCP đã chọn.
+        """
         if self._udp is not None:
             raise RuntimeError("DNS proxy already started")
         attempts = 20 if self.port == 0 else 1
@@ -159,6 +207,7 @@ class DnsProxy:
             self._notification_thread.start()
 
     def stop(self) -> None:
+        """Dừng máy chủ UDP/TCP, chờ các luồng nền kết thúc và xóa bộ nhớ đệm RAM."""
         servers = (self._udp, self._tcp)
         for server in servers:
             if server is not None:
@@ -176,6 +225,11 @@ class DnsProxy:
             self._cache.clear()
 
     def update_policy(self, policy: PolicyPayload) -> None:
+        """Nạp nóng chính sách DNS mới và xóa toàn bộ bộ nhớ đệm cũ.
+
+        Args:
+            policy: Bản `PolicyPayload` mới đã được xác minh hợp lệ.
+        """
         with self._lock:
             self._policy = policy
             self._evaluator = DnsPolicyEvaluator(policy, self._catalog)
@@ -183,6 +237,11 @@ class DnsProxy:
             self._cache.clear()
 
     def update_catalog(self, catalog: dict[str, str]) -> None:
+        """Nạp nóng bảng phân loại tên miền mới và xóa bộ nhớ đệm cũ.
+
+        Args:
+            catalog: Từ điển ánh xạ tên miền sang nhóm nội dung mới.
+        """
         with self._lock:
             self._catalog = normalize_catalog(catalog)
             self._evaluator = DnsPolicyEvaluator(self._policy, self._catalog)
@@ -190,6 +249,16 @@ class DnsProxy:
             self._cache.clear()
 
     def handle(self, wire: bytes, tcp: bool) -> bytes | None:
+        """Xử lý một gói tin truy vấn DNS dạng nhị phân và tạo gói tin phản hồi.
+
+        Args:
+            wire: Dữ liệu gói tin DNS thô nhận từ client.
+            tcp: `True` nếu nhận qua TCP (giới hạn 65535 byte), `False` nếu qua UDP.
+
+        Returns:
+            Gói tin phản hồi DNS dạng `bytes`, hoặc `None` nếu gói đầu vào quá ngắn
+            hay có cờ QR=1 (không phải truy vấn).
+        """
         if len(wire) < 12 or wire[2] & 0x80:
             return None
         try:
@@ -396,7 +465,24 @@ def query_dns(
     tcp: bool = False,
     timeout: float = 3.0,
 ) -> DNSRecord:
-    """Send a single DNS query over UDP or TCP to a running proxy and parse the response."""
+    """Gửi một truy vấn DNS qua UDP hoặc TCP tới proxy đang chạy và phân tích phản hồi.
+
+    Args:
+        name: Tên miền cần truy vấn.
+        host: Địa chỉ máy chủ DNS đích (mặc định: `"127.0.0.1"`).
+        port: Cổng dịch vụ DNS đích (mặc định: `8000`).
+        qtype: Loại bản ghi DNS như `"A"`, `"AAAA"`, `"CNAME"` (mặc định: `"A"`).
+        tcp: `True` để gửi qua TCP, `False` để gửi qua UDP (mặc định: `False`).
+        timeout: Thời gian chờ phản hồi tính bằng giây (mặc định: `3.0`).
+
+    Returns:
+        Đối tượng `DNSRecord` phản hồi từ máy chủ DNS.
+
+    Raises:
+        TimeoutError: Nếu quá thời gian chờ hoặc luồng TCP đóng trước khi đủ dữ liệu.
+        OSError: Nếu kết nối hoặc truyền nhận socket thất bại.
+        DNSError: Nếu gói tin phản hồi không đúng định dạng DNS.
+    """
     payload = DNSRecord.question(name, qtype.upper()).pack()
     if tcp:
         with socket.create_connection((host, port), timeout=timeout) as client:
@@ -417,6 +503,15 @@ def query_dns(
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Điểm vào dòng lệnh để khởi chạy DNS Proxy chế độ phát triển hoặc gửi truy vấn thử.
+
+    Args:
+        argv: Danh sách tham số dòng lệnh; truyền `None` để đọc từ `sys.argv`.
+
+    Raises:
+        ValueError: Nếu `OGK_UPSTREAM_DNS` trỏ về địa chỉ loopback.
+        RuntimeError: Nếu chạy chế độ sản xuất (`OGK_DEV_MODE=0`) trực tiếp từ CLI phát triển.
+    """
     parser = argparse.ArgumentParser(description="OGK local DNS policy proxy and query helper")
     parser.add_argument(
         "--policy",

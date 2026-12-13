@@ -57,6 +57,18 @@ SAFESEARCH_CNAME_TARGETS: dict[str, str] = {
 
 @dataclass(frozen=True)
 class DnsDecision:
+    """Kết quả đánh giá một truy vấn DNS theo chính sách hiện hành.
+
+    Attributes:
+        action: Hành động áp dụng ("ALLOW", "BLOCK", "NXDOMAIN_CANARY" hoặc
+            "SAFESEARCH_REDIRECT").
+        matched_domain: Tên miền cấp 2 hoặc miền gốc dùng làm `EventRecord.subject`.
+        reason: Lý do minh bạch hiển thị cho trẻ khi bị chặn hoặc chuyển hướng.
+        set_by: Người hoặc hệ thống đặt ra luật áp dụng.
+        redirect_target: Tên miền đích khi `action` là "SAFESEARCH_REDIRECT".
+        category: Nhóm nội dung phân loại theo `ContentCategory` hoặc "doh".
+    """
+
     action: str          # "ALLOW" | "BLOCK" | "NXDOMAIN_CANARY" | "SAFESEARCH_REDIRECT"
     matched_domain: str  # Tên miền cấp 2/gốc để ghi vào EventRecord.subject (NT2/F3)
     reason: str = ""
@@ -66,11 +78,26 @@ class DnsDecision:
 
 
 def normalize_domain(qname: str) -> str:
+    """Chuẩn hóa tên miền truy vấn DNS về chữ thường, bỏ khoảng trắng và dấu chấm cuối.
+
+    Args:
+        qname: Chuỗi tên miền thô cần chuẩn hóa.
+
+    Returns:
+        Tên miền đã chuẩn hóa (có thể là chuỗi rỗng nếu đầu vào rỗng).
+    """
     return qname.strip().rstrip(".").lower()
 
 
 def normalize_catalog(catalog: dict[str, str]) -> dict[str, str]:
-    """Chuẩn hóa khóa tên miền và tên nhóm nội dung cho bảng tra cứu danh mục."""
+    """Chuẩn hóa khóa tên miền và tên nhóm nội dung cho bảng tra cứu danh mục.
+
+    Args:
+        catalog: Từ điển ánh xạ tên miền sang tên nhóm nội dung chưa chuẩn hóa.
+
+    Returns:
+        Từ điển mới với tên miền và tên nhóm đã chuẩn hóa về chữ thường, bỏ mục tên miền rỗng.
+    """
     return {
         norm_domain: str(category).strip().lower()
         for domain, category in catalog.items()
@@ -79,7 +106,19 @@ def normalize_catalog(catalog: dict[str, str]) -> dict[str, str]:
 
 
 def load_catalog_data(path: Path | str | None = None) -> dict[str, Any]:
-    """Đọc tệp JSON danh mục tên miền F2 (mặc định là catalog_200.json)."""
+    """Đọc toàn bộ nội dung tệp JSON danh mục tên miền F2.
+
+    Args:
+        path: Đường dẫn tới tệp JSON danh mục (mặc định: `DEFAULT_CATALOG_PATH`).
+
+    Returns:
+        Đối tượng từ điển đọc từ tệp JSON danh mục.
+
+    Raises:
+        OSError: Nếu không thể đọc tệp tại đường dẫn đã chỉ định.
+        json.JSONDecodeError: Nếu nội dung tệp không phải JSON hợp lệ.
+        ValueError: Nếu gốc JSON không phải đối tượng (dict).
+    """
     target = Path(path) if path is not None else DEFAULT_CATALOG_PATH
     data = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -88,7 +127,21 @@ def load_catalog_data(path: Path | str | None = None) -> dict[str, Any]:
 
 
 def load_catalog(path: Path | str | None = None) -> dict[str, str]:
-    """Nạp bảng ánh xạ domain -> category từ catalog_200.json (hỗ trợ cả dạng entries và dict phẳng)."""
+    """Nạp bảng ánh xạ tên miền sang nhóm nội dung từ tệp danh mục JSON.
+
+    Hỗ trợ cả cấu trúc có danh sách `entries` (như `catalog_200.json`) và từ điển phẳng.
+
+    Args:
+        path: Đường dẫn tới tệp JSON danh mục (mặc định: `DEFAULT_CATALOG_PATH`).
+
+    Returns:
+        Từ điển ánh xạ tên miền đã chuẩn hóa sang mã nhóm thuộc `ContentCategory`.
+
+    Raises:
+        OSError: Nếu không thể đọc tệp danh mục.
+        json.JSONDecodeError: Nếu tệp JSON sai cú pháp.
+        ValueError: Nếu cấu trúc mục không phải dict hoặc chứa nhóm nội dung không hợp lệ.
+    """
     data = load_catalog_data(path)
     entries = data.get("entries")
     raw_items: list[tuple[str, str]]
@@ -119,7 +172,17 @@ def _load_default_catalog_cached() -> dict[str, str]:
 
 
 def load_default_catalog() -> dict[str, str]:
-    """Trả về bản sao danh mục mặc định 200+ mục để tránh đọc đĩa lặp lại và tránh đột biến ngoài ý muốn."""
+    """Trả về bản sao bảng danh mục mặc định hơn 200 tên miền.
+
+    Dùng bộ nhớ đệm nội bộ để tránh đọc đĩa lặp lại và trả bản sao để tránh đột biến ngoài ý muốn.
+
+    Returns:
+        Bản sao từ điển ánh xạ tên miền sang nhóm nội dung từ `DEFAULT_CATALOG_PATH`.
+
+    Raises:
+        OSError: Nếu tệp danh mục mặc định không tồn tại hoặc không đọc được.
+        ValueError: Nếu dữ liệu danh mục mặc định không hợp lệ.
+    """
     return dict(_load_default_catalog_cached())
 
 
@@ -132,7 +195,24 @@ def load_default_policy_6_11(
     child_display_name: str = "Trẻ 6–11 tuổi",
     issued_at_iso: str = "2026-12-07T00:00:00Z",
 ) -> PolicyPayload:
-    """Dựng PolicyPayload mặc định cho nhóm 6–11 tuổi từ catalog_200.json."""
+    """Dựng đối tượng `PolicyPayload` mặc định cho nhóm trẻ 6-11 tuổi từ tệp danh mục.
+
+    Args:
+        path: Đường dẫn tới tệp JSON danh mục chứa mục `default_policy_6_11`
+            (mặc định: `DEFAULT_CATALOG_PATH`).
+        policy_id: Mã định danh chính sách (mặc định: `"pol-default-6-11"`).
+        policy_version: Số phiên bản chính sách (mặc định: `1`).
+        child_id: Mã định danh hồ sơ trẻ (mặc định: `"child-default-6-11"`).
+        child_display_name: Tên hiển thị của trẻ (mặc định: `"Trẻ 6–11 tuổi"`).
+        issued_at_iso: Thời điểm phát hành chuẩn ISO-8601 UTC.
+
+    Returns:
+        Đối tượng `PolicyPayload` đã điền hạn mức, SafeSearch, DoH và nhóm bị chặn mặc định.
+
+    Raises:
+        OSError: Nếu không đọc được tệp danh mục.
+        ValueError: Nếu tệp danh mục thiếu trường `default_policy_6_11` hợp lệ.
+    """
     data = load_catalog_data(path)
     defaults = data.get("default_policy_6_11")
     if not isinstance(defaults, dict):
@@ -157,14 +237,34 @@ def load_default_policy_6_11(
 
 
 def domain_matches(queried: str, rule_domain: str) -> bool:
-    """Khớp đúng tên miền hoặc mọi tên miền con (vd sub.a.example khớp a.example, nhưng badexample không khớp)."""
+    """Kiểm tra tên miền truy vấn có khớp tên miền quy tắc hoặc mọi tên miền con của nó.
+
+    Args:
+        queried: Tên miền đang được truy vấn.
+        rule_domain: Tên miền gốc trong quy tắc đối chiếu.
+
+    Returns:
+        `True` nếu `queried` trùng `rule_domain` hoặc là tên miền con hợp lệ
+        (ví dụ `sub.a.example` khớp `a.example`, còn `bada.example` không khớp);
+        ngược lại `False`.
+    """
     q = normalize_domain(queried)
     r = normalize_domain(rule_domain)
     return q == r or q.endswith("." + r)
 
 
 def extract_registrable_subject(queried: str) -> str:
-    """Rút gọn về miền gốc để ghi sự kiện F3 (không lưu URL, hạn chế lộ subdomain nhạy cảm)."""
+    """Rút gọn tên miền về miền gốc cấp 2 hoặc 3 để ghi nhận sự kiện F3.
+
+    Hạn chế lộ tên miền con nhạy cảm và hỗ trợ hậu tố hai tầng phổ biến tại Việt Nam
+    như `.edu.vn`, `.gov.vn`, `.com.vn`.
+
+    Args:
+        queried: Tên miền đầy đủ cần rút gọn.
+
+    Returns:
+        Chuỗi tên miền gốc dùng cho `EventRecord.subject`.
+    """
     parts = normalize_domain(queried).split(".")
     if len(parts) <= 2:
         return ".".join(parts)
@@ -175,15 +275,29 @@ def extract_registrable_subject(queried: str) -> str:
 
 
 class DnsPolicyEvaluator:
-    """Lõi đánh giá truy vấn DNS độc lập — TV1 dùng trực tiếp trong UDP/TCP DNS Proxy và Unit Test."""
+    """Lõi đánh giá truy vấn DNS độc lập dùng trong DNS Proxy và kiểm thử đơn vị."""
 
     def __init__(self, policy: PolicyPayload, catalog: dict[str, str] | None = None) -> None:
+        """Khởi tạo bộ đánh giá chính sách DNS.
+
+        Args:
+            policy: Chính sách lọc đang có hiệu lực cho hồ sơ trẻ.
+            catalog: Bảng ánh xạ tên miền sang nhóm nội dung; truyền `None` để nạp
+                tự động từ `DEFAULT_CATALOG_PATH`, hoặc `{}` để tắt phân loại danh mục.
+        """
         self.policy = policy
         raw_catalog = load_default_catalog() if catalog is None else catalog
         self.catalog = normalize_catalog(raw_catalog)
 
     def classify(self, qname: str) -> str:
-        """Phân loại tên miền theo danh mục F2 (ưu tiên khớp cụ thể nhất từ trái sang phải)."""
+        """Phân loại tên miền theo danh mục nội dung F2, ưu tiên hậu tố cụ thể nhất.
+
+        Args:
+            qname: Tên miền cần phân loại.
+
+        Returns:
+            Tên nhóm nội dung thuộc `ContentCategory` (mặc định `"unclassified"` nếu không khớp).
+        """
         norm = normalize_domain(qname)
         if not norm:
             return ContentCategory.UNCLASSIFIED.value
@@ -195,6 +309,18 @@ class DnsPolicyEvaluator:
         return ContentCategory.UNCLASSIFIED.value
 
     def evaluate(self, qname: str) -> DnsDecision:
+        """Đánh giá một truy vấn DNS theo thứ tự ưu tiên từ cao xuống thấp.
+
+        Thứ tự xét duyệt: miễn chặn khẩn cấp NT6 -> DoH canary và điểm cuối DoH ->
+        cưỡng chế SafeSearch -> quy tắc tên miền tường minh (`domain_rules`) ->
+        nhóm nội dung bị chặn (`blocked_categories`) -> cho phép mặc định.
+
+        Args:
+            qname: Tên miền nhận được từ gói truy vấn DNS.
+
+        Returns:
+            Đối tượng `DnsDecision` chứa hành động, miền rút gọn, lý do và nhóm nội dung.
+        """
         norm = normalize_domain(qname)
         subject = extract_registrable_subject(norm)
 

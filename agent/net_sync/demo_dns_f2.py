@@ -1,4 +1,4 @@
-"""End-to-end F2 DNS demo runner using catalog_200.json and test_domains_60.json."""
+"""Kịch bản kiểm chứng đầu-cuối DNS F2 sử dụng `catalog_200.json` và `test_domains_60.json`."""
 
 from __future__ import annotations
 
@@ -53,7 +53,25 @@ class _DemoUpstream(socketserver.ThreadingUDPServer):
 
 
 def run_demo(live: bool = False, port: int = 0) -> dict[str, Any]:
-    """Run F2 DNS policy checks over real UDP/TCP sockets and return summary metrics."""
+    """Chạy kiểm chứng F2 đầu-cuối qua socket UDP/TCP thật và tổng hợp chỉ số đánh giá.
+
+    Kiểm tra trọn bộ 60 tên miền mẫu, miền con `sub.*` và `www.*`, SafeSearch, DoH canary,
+    danh sách miễn chặn NT6, truy vấn TCP kèm cache hit, cập nhật chính sách nóng và tính hợp lệ
+    của `EventRecord` 7 trường.
+
+    Args:
+        live: `True` để dùng upstream DNS thật theo `AgentConfig`; `False` để dùng
+            upstream giả lập cục bộ (mặc định: `False`).
+        port: Cổng lắng nghe của `DnsProxy`; truyền `0` để cấp cổng ngẫu nhiên (mặc định: `0`).
+
+    Returns:
+        Từ điển kết quả gồm số lượng danh mục, thống kê từng nhóm, tỷ lệ chặn, số dương tính
+        giả giáo dục, trạng thái từng tiêu chí và cờ tổng hợp `all_passed`.
+
+    Raises:
+        OSError: Nếu không đọc được tệp dữ liệu hoặc không mở được socket lắng nghe.
+        ValueError: Nếu dữ liệu danh mục hoặc sự kiện phát sinh vi phạm hợp đồng `EventRecord`.
+    """
     catalog = load_catalog(DEFAULT_CATALOG_PATH)
     policy = load_default_policy_6_11(DEFAULT_CATALOG_PATH)
     test_items: list[dict[str, Any]] = json.loads(
@@ -269,7 +287,11 @@ def run_demo(live: bool = False, port: int = 0) -> dict[str, Any]:
 
 
 def print_report(summary: dict[str, Any]) -> None:
-    """Print a readable Vietnamese F2/NT4/NT6 demo verification report."""
+    """In báo cáo kiểm chứng F2/NT4/NT6 dạng bảng tiếng Việt ra thiết bị xuất chuẩn.
+
+    Args:
+        summary: Từ điển kết quả trả về từ `run_demo()`.
+    """
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -317,6 +339,14 @@ def print_report(summary: dict[str, Any]) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Điểm vào dòng lệnh chạy kịch bản kiểm chứng F2 và thoát với mã trạng thái tương ứng.
+
+    Args:
+        argv: Danh sách tham số dòng lệnh; truyền `None` để đọc từ `sys.argv`.
+
+    Raises:
+        SystemExit: Luôn kết thúc tiến trình với mã `0` khi đạt mọi tiêu chí và `1` khi có lỗi.
+    """
     parser = argparse.ArgumentParser(description="Run end-to-end F2 DNS proxy demo")
     parser.add_argument("--live", action="store_true", help="Use real configured upstream DNS instead of local fake upstream")
     parser.add_argument("--port", type=int, default=0, help="Proxy listen port (default: 0 for ephemeral)")
