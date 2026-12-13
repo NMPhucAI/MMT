@@ -65,3 +65,92 @@ class TestSyncClient(unittest.TestCase):
                         },
                     )
                     self.assertEqual(exp_resp.status_code, 410)
+
+    def test_02_tls_pinning_accepts_valid_and_rotated_pins(self) -> None:
+        from agent.net_sync.sync_client import (
+            PinnedHTTPTransport,
+            normalize_cert_pin,
+            parse_cert_pins,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            colon_pin = "sha256:" + ":".join(
+                cert.sha256_hex[i : i + 2].upper() for i in range(0, 64, 2)
+            )
+            self.assertEqual(normalize_cert_pin(colon_pin), cert.sha256_hex)
+            rotated = parse_cert_pins(f"{'0' * 64}, {colon_pin}")
+            self.assertEqual(rotated, ("0" * 64, cert.sha256_hex))
+
+            with MockSyncServer(cert_material=cert) as server:
+                code = server.issue_enroll_code(code="PIN12345")
+                transport = PinnedHTTPTransport(
+                    pinned_cert_sha256=rotated,
+                    ca_cert_path=server.cert_path,
+                )
+                with httpx.Client(transport=transport, trust_env=False) as client:
+                    resp = client.post(
+                        f"{server.base_url}/enroll",
+                        json={
+                            "enroll_code": code,
+                            "device_fingerprint": "b" * 64,
+                            "hostname": "PC-PIN-OK",
+                        },
+                    )
+                    self.assertEqual(resp.status_code, 200)
+
+                pin_only_transport = PinnedHTTPTransport(
+                    pinned_cert_sha256=[cert.sha256_hex],
+                    ca_cert_path=None,
+                    verify_ca=False,
+                )
+                code2 = server.issue_enroll_code(code="PIN67890")
+                with httpx.Client(transport=pin_only_transport, trust_env=False) as client:
+                    resp2 = client.post(
+                        f"{server.base_url}/enroll",
+                        json={
+                            "enroll_code": code2,
+                            "device_fingerprint": "c" * 64,
+                            "hostname": "PC-PIN-ONLY",
+                        },
+                    )
+                    self.assertEqual(resp2.status_code, 200)
+
+    def test_03_tls_pinning_rejects_mitm_before_sending_http_and_rejects_plaintext(self) -> None:
+        from agent.net_sync.sync_client import (
+            CertificatePinningError,
+            PinnedHTTPTransport,
+            SyncClientConfig,
+        )
+
+        with self.assertRaises(ValueError):
+            SyncClientConfig(
+                base_url="http://127.0.0.1:8443",
+                pinned_cert_sha256=("a" * 64,),
+                hmac_secret="secret",
+            )
+        with self.assertRaises(ValueError):
+            PinnedHTTPTransport(pinned_cert_sha256=[])
+        with self.assertRaises(ValueError):
+            PinnedHTTPTransport(pinned_cert_sha256=["not-a-valid-sha256"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cert_a = generate_self_signed_cert(Path(tmp) / "a")
+            cert_b = generate_self_signed_cert(Path(tmp) / "b")
+            with MockSyncServer(cert_material=cert_b) as mitm_server:
+                transport = PinnedHTTPTransport(
+                    pinned_cert_sha256=[cert_a.sha256_hex],
+                    ca_cert_path=mitm_server.cert_path,
+                )
+                with httpx.Client(transport=transport, trust_env=False) as client:
+                    with self.assertRaises(CertificatePinningError):
+                        client.post(
+                            f"{mitm_server.base_url}/enroll",
+                            headers={"Authorization": "Bearer secret-must-not-leak"},
+                            json={
+                                "enroll_code": "LEAK0001",
+                                "device_fingerprint": "d" * 64,
+                                "hostname": "PC-MITM",
+                            },
+                        )
+                self.assertEqual(mitm_server.http_request_count, 0)
