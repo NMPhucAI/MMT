@@ -306,3 +306,279 @@ class TestSyncClient(unittest.TestCase):
                                 },
                             )
                 self.assertEqual(server.http_request_count, 0)
+
+    def test_04_enroll_persists_encrypted_credentials_and_handles_invalid_code(self) -> None:
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore, hash_device_fingerprint
+        from agent.net_sync.sync_client import SyncAuthError, SyncClient, SyncClientConfig
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="sync-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-an", code="ABCD1234")
+                cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="sync-secret",
+                    ca_cert_path=server.cert_path,
+                )
+                with LocalStore(Path(tmp) / "agent.sqlite3", protector=protector) as store:
+                    with SyncClient(cfg, store) as sync:
+                        res = sync.enroll("ABCD1234", raw_fingerprint="hw-uuid-001", hostname="WIN11-AN")
+                        self.assertEqual(res.credentials.child_id, "child-an")
+                        self.assertEqual(
+                            res.credentials.device_fingerprint_hash,
+                            hash_device_fingerprint("hw-uuid-001"),
+                        )
+                        loaded = store.load_credentials()
+                        self.assertIsNotNone(loaded)
+                        assert loaded is not None
+                        self.assertEqual(loaded.device_id, res.credentials.device_id)
+                        self.assertEqual(loaded.access_token, res.credentials.access_token)
+
+                        with self.assertRaises(SyncAuthError):
+                            sync.enroll("WRONG999", raw_fingerprint="hw-uuid-001", hostname="WIN11-AN")
+
+    def test_05_fetch_policy_verifies_hmac_rejects_tamper_and_downgrade(self) -> None:
+        from agent.net_sync.dns_engine import load_default_policy_6_11
+        from agent.net_sync.local_store import (
+            AesGcmSecretProtector,
+            LocalStore,
+            PolicyDowngradeError,
+            PolicyIntegrityError,
+        )
+        from agent.net_sync.sync_client import SyncClient, SyncClientConfig
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        applied: list[int] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="sync-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-demo-binh", code="POL12345")
+                cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="sync-secret",
+                    ca_cert_path=server.cert_path,
+                )
+                with LocalStore(":memory:", protector=protector) as store:
+                    with SyncClient(cfg, store, on_policy_updated=lambda p: applied.append(p.policy_version)) as sync:
+                        sync.enroll(code, raw_fingerprint="hw-02", hostname="WIN11-02")
+
+                        pol_v2 = load_default_policy_6_11()
+                        pol_v2.policy_version = 2
+                        pol_v2.child_id = "child-demo-binh"
+                        server.set_policy(pol_v2, tamper_hmac=False)
+                        res = sync.fetch_and_apply_policy()
+                        self.assertEqual(res.policy.policy_version, 2)
+                        self.assertEqual(applied, [2])
+
+                        pol_v3_bad = load_default_policy_6_11()
+                        pol_v3_bad.policy_version = 3
+                        pol_v3_bad.child_id = "child-demo-binh"
+                        server.set_policy(pol_v3_bad, tamper_hmac=True)
+                        with self.assertRaises(PolicyIntegrityError):
+                            sync.fetch_and_apply_policy()
+                        self.assertEqual(applied, [2])
+                        cached = store.load_policy("sync-secret")
+                        assert cached is not None
+                        self.assertEqual(cached.payload.policy_version, 2)
+
+                        pol_v1_old = load_default_policy_6_11()
+                        pol_v1_old.policy_version = 1
+                        pol_v1_old.child_id = "child-demo-binh"
+                        server.set_policy(pol_v1_old, tamper_hmac=False)
+                        with self.assertRaises(PolicyDowngradeError):
+                            sync.fetch_and_apply_policy()
+                        self.assertEqual(applied, [2])
+
+    def test_06_startup_policy_fallback_on_empty_or_tampered_cache(self) -> None:
+        import sqlite3
+        from agent.net_sync.dns_engine import load_default_policy_6_11
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
+        from agent.net_sync.sync_client import SyncClient, SyncClientConfig
+        from agent.shared.contracts import SignedPolicyEnvelope
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "agent.sqlite3"
+            cfg = SyncClientConfig(
+                base_url="https://127.0.0.1:8443",
+                pinned_cert_sha256=("a" * 64,),
+                hmac_secret="sync-secret",
+            )
+            with LocalStore(db_path, protector=protector) as store:
+                with SyncClient(cfg, store) as sync:
+                    empty_res = sync.resolve_startup_policy()
+                    self.assertTrue(empty_res.used_fallback)
+                    self.assertEqual(empty_res.reason, "cache_empty")
+                    self.assertTrue(empty_res.policy.enforce_safesearch)
+                    self.assertTrue(empty_res.policy.block_doh_endpoints)
+
+                    pol = load_default_policy_6_11()
+                    pol.policy_version = 5
+                    store.save_policy(SignedPolicyEnvelope.sign(pol, "sync-secret"), "sync-secret")
+                    valid_res = sync.resolve_startup_policy()
+                    self.assertFalse(valid_res.used_fallback)
+                    self.assertEqual(valid_res.policy.policy_version, 5)
+
+                    raw_conn = sqlite3.connect(db_path)
+                    try:
+                        raw_conn.execute(
+                            "UPDATE policy_cache SET payload_json = REPLACE(payload_json, '90', '999') WHERE id = 1"
+                        )
+                        raw_conn.commit()
+                    finally:
+                        raw_conn.close()
+
+                    with self.assertLogs("agent.net_sync.sync_client", level="WARNING") as log_cm:
+                        tampered_res = sync.resolve_startup_policy()
+                    self.assertTrue(any("cache" in msg.lower() or "toàn vẹn" in msg.lower() for msg in log_cm.output))
+                    self.assertTrue(tampered_res.used_fallback)
+                    self.assertEqual(tampered_res.reason, "cache_integrity_error")
+                    self.assertEqual(tampered_res.policy.weekday_quota_min, 90)
+
+    def test_07_auto_refresh_token_on_401_and_revoked_failure(self) -> None:
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
+        from agent.net_sync.sync_client import SyncAuthError, SyncClient, SyncClientConfig
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="sync-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-demo-binh", code="REF12345")
+                cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="sync-secret",
+                    ca_cert_path=server.cert_path,
+                )
+                with LocalStore(":memory:", protector=protector) as store:
+                    with SyncClient(cfg, store) as sync:
+                        enrolled = sync.enroll(code, raw_fingerprint="hw-03", hostname="WIN11-03")
+                        old_access = enrolled.credentials.access_token
+
+                        server.expire_access_token(enrolled.credentials.device_id)
+                        pol_res = sync.fetch_and_apply_policy()
+                        self.assertGreaterEqual(pol_res.policy.policy_version, 1)
+
+                        updated_creds = store.load_credentials()
+                        assert updated_creds is not None
+                        self.assertNotEqual(updated_creds.access_token, old_access)
+
+                        server.revoke_device(enrolled.credentials.device_id)
+                        with self.assertRaises(SyncAuthError):
+                            sync.fetch_and_apply_policy()
+
+    def test_07b_client_edge_cases_and_injected_http_client(self) -> None:
+        from agent.net_sync.dns_engine import load_default_policy_6_11
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
+        from agent.net_sync.sync_client import (
+            SyncAuthError,
+            SyncClient,
+            SyncClientConfig,
+            SyncNetworkError,
+            SyncProtocolError,
+        )
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        cfg = SyncClientConfig(
+            base_url="https://sync.example.test",
+            pinned_cert_sha256=("a" * 64,),
+            hmac_secret="sync-secret",
+        )
+
+        scenario = {"mode": "ok"}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/enroll":
+                if scenario["mode"] == "bad_json":
+                    return httpx.Response(200, content=b"not-json")
+                if scenario["mode"] == "server_err":
+                    return httpx.Response(503, json={"detail": "down"})
+            if request.url.path == "/policy":
+                if scenario["mode"] == "forbidden":
+                    return httpx.Response(403, json={"detail": "forbidden"})
+                if scenario["mode"] == "server_err":
+                    return httpx.Response(502, json={"detail": "bad gateway"})
+                if scenario["mode"] == "bad_policy_shape":
+                    return httpx.Response(200, json={"payload": "not-a-dict", "hmac_sha256": "abc"})
+            return httpx.Response(404, json={"detail": "not found"})
+
+        injected = httpx.Client(
+            base_url=cfg.base_url,
+            transport=httpx.MockTransport(handler),
+            trust_env=False,
+        )
+        try:
+            with LocalStore(":memory:", protector=protector) as store:
+                with SyncClient(cfg, store, http_client=injected) as sync:
+                    with self.assertRaises(ValueError):
+                        sync.enroll("SHORT", raw_fingerprint="hw-04", hostname="WIN11-04")
+                    with self.assertRaises(ValueError):
+                        sync.enroll("ABCD1234", raw_fingerprint="hw-04", hostname="   ")
+                    with self.assertRaises(SyncAuthError):
+                        sync.refresh_tokens()
+                    with self.assertRaises(SyncAuthError):
+                        sync.fetch_and_apply_policy()
+
+                    scenario["mode"] = "bad_json"
+                    with self.assertRaises(SyncProtocolError):
+                        sync.enroll("ABCD1234", raw_fingerprint="hw-04", hostname="WIN11-04")
+
+                    scenario["mode"] = "server_err"
+                    with self.assertRaises(SyncNetworkError):
+                        sync.enroll("ABCD1234", raw_fingerprint="hw-04", hostname="WIN11-04")
+
+                    store.save_credentials(
+                        device_id="dev-1",
+                        child_id="child-1",
+                        device_fingerprint_hash="f" * 64,
+                        hostname="WIN11-04",
+                        access_token="tok-1",
+                        refresh_token="ref-1",
+                    )
+
+                    scenario["mode"] = "forbidden"
+                    with self.assertRaises(SyncAuthError):
+                        sync.fetch_and_apply_policy()
+
+                    scenario["mode"] = "server_err"
+                    with self.assertRaises(SyncNetworkError):
+                        sync.fetch_and_apply_policy()
+
+                    scenario["mode"] = "bad_policy_shape"
+                    with self.assertRaises(SyncProtocolError):
+                        sync.fetch_and_apply_policy()
+
+                    cb_versions: list[int] = []
+                    cmds: list[dict[str, object]] = []
+                    sync.set_policy_callback(lambda p: cb_versions.append(p.policy_version))
+                    sync.set_command_callback(lambda c: cmds.append(c))
+                    self.assertEqual(cmds, [])
+
+            self.assertFalse(injected.is_closed)
+        finally:
+            injected.close()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="sync-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-demo-binh", code="UPD12345")
+                live_cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="sync-secret",
+                    ca_cert_path=server.cert_path,
+                )
+                pol = load_default_policy_6_11()
+                pol.policy_version = 4
+                pol.child_id = "child-demo-binh"
+                server.set_policy(pol, tamper_hmac=False)
+                with LocalStore(":memory:", protector=protector) as store:
+                    with SyncClient(live_cfg, store) as sync:
+                        sync.enroll(code, raw_fingerprint="hw-05", hostname="WIN11-05")
+                        first = sync.fetch_and_apply_policy()
+                        second = sync.fetch_and_apply_policy()
+                        self.assertTrue(first.updated)
+                        self.assertFalse(second.updated)
