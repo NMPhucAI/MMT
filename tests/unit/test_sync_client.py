@@ -793,3 +793,66 @@ class TestSyncClient(unittest.TestCase):
                         self.assertEqual(store.count_events(status="synced"), 1)
                         self.assertEqual(store.count_events(), 1)
                         self.assertEqual(len(server.stored_events), 1)
+
+    def test_12_e2e_dns_proxy_local_store_sync_client_and_hot_reload(self) -> None:
+        import time
+        from dnslib import RCODE
+        from agent.net_sync.dns_engine import load_default_policy_6_11
+        from agent.net_sync.dns_proxy import DnsProxy, query_dns
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
+        from agent.net_sync.sync_client import SyncClient, SyncClientConfig
+        from agent.shared.contracts import ContentCategory
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="e2e-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-demo-binh", code="E2E12345")
+                cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="e2e-secret",
+                    ca_cert_path=server.cert_path,
+                )
+                with LocalStore(Path(tmp) / "e2e.sqlite3", protector=protector) as store:
+                    with SyncClient(cfg, store) as sync:
+                        enrolled = sync.enroll(code, raw_fingerprint="hw-e2e", hostname="WIN11-E2E")
+                        startup = sync.resolve_startup_policy()
+                        self.assertTrue(startup.used_fallback)
+
+                        proxy = DnsProxy(
+                            policy=startup.policy,
+                            host="127.0.0.1",
+                            port=0,
+                            on_event=store.enqueue_event,
+                            device_id=enrolled.credentials.device_id,
+                        )
+                        proxy.start()
+                        try:
+                            sync.set_policy_callback(proxy.update_policy)
+                            bound_port = proxy.address[1]
+                            r1 = query_dns("facebook.com", host="127.0.0.1", port=bound_port)
+                            self.assertEqual(r1.header.rcode, RCODE.NXDOMAIN)
+
+                            deadline = time.monotonic() + 2.0
+                            while time.monotonic() < deadline and store.count_events(status="pending") < 1:
+                                time.sleep(0.02)
+                            self.assertGreaterEqual(store.count_events(status="pending"), 1)
+
+                            flush_res = sync.flush_events()
+                            self.assertGreaterEqual(flush_res.accepted_count, 1)
+                            self.assertEqual(store.count_events(status="pending"), 0)
+
+                            strict_v2 = load_default_policy_6_11()
+                            strict_v2.policy_version = 2
+                            strict_v2.child_id = "child-demo-binh"
+                            strict_v2.blocked_categories.append(ContentCategory.GAMING.value)
+                            server.set_policy(strict_v2)
+
+                            hb = sync.send_heartbeat()
+                            self.assertTrue(hb.policy_updated)
+
+                            r2 = query_dns("roblox.com", host="127.0.0.1", port=bound_port)
+                            self.assertEqual(r2.header.rcode, RCODE.NXDOMAIN)
+                        finally:
+                            proxy.stop()
