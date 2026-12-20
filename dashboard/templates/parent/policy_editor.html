@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+{% block title %}Chính sách — {{ child.display_name }} — OGK Companion{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="/parent/children/{{ child.id }}" class="text-xs text-teal-700 hover:underline">&larr; Quay lại hồ sơ {{ child.display_name }}</a>
+  <div class="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Chính sách của {{ child.display_name }}</h1>
+      <p class="text-xs text-slate-500">Phiên bản đang áp dụng: v{{ policy_version | default(1) }} · Tự động ký HMAC-SHA256 và đồng bộ xuống máy con.</p>
+    </div>
+    <div class="flex flex-wrap gap-2 text-xs font-medium">
+      <a href="/parent/children/{{ child.id }}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">Chi tiết</a>
+      <a href="/parent/children/{{ child.id }}/policy" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white">Chính sách</a>
+      <a href="/parent/children/{{ child.id }}/reports" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">Báo cáo</a>
+      <a href="/parent/children/{{ child.id }}/audit" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">Nhật ký</a>
+    </div>
+  </div>
+</div>
+
+{% if error_message %}
+  <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
+    <strong>Không thể lưu chính sách:</strong> {{ error_message }}
+  </div>
+{% endif %}
+{% if success_message %}
+  <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+    {{ success_message }}
+  </div>
+{% endif %}
+
+<form id="policy-form" method="post" action="/parent/children/{{ child.id }}/policy" class="space-y-5">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+  <input type="hidden" id="weekly_schedule_7x48_json" name="weekly_schedule_7x48_json" value="" />
+  <input type="hidden" id="app_rules_json" name="app_rules_json" value="" />
+  <input type="hidden" id="domain_rules_json" name="domain_rules_json" value="" />
+  <input type="hidden" name="offline_mode" value="{{ policy_data.offline_mode | default('tiered_fail_safe') }}" />
+
+  <!-- Hạn mức thời gian -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+    <h2 class="text-base font-semibold text-slate-900 mb-3">1. Hạn mức thời gian & chế độ an toàn</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div>
+        <label for="weekday_quota_min" class="block text-xs font-medium text-slate-700 mb-1">Ngày thường (phút/ngày)</label>
+        <input
+          id="weekday_quota_min"
+          name="weekday_quota_min"
+          type="number"
+          min="0"
+          max="1440"
+          required
+          value="{{ policy_data.weekday_quota_min }}"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+        />
+      </div>
+      <div>
+        <label for="weekend_quota_min" class="block text-xs font-medium text-slate-700 mb-1">Cuối tuần (phút/ngày)</label>
+        <input
+          id="weekend_quota_min"
+          name="weekend_quota_min"
+          type="number"
+          min="0"
+          max="1440"
+          required
+          value="{{ policy_data.weekend_quota_min }}"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+        />
+      </div>
+      <div>
+        <label for="gaming_budget_min" class="block text-xs font-medium text-slate-700 mb-1">Ngân sách chơi game (phút)</label>
+        <input
+          id="gaming_budget_min"
+          name="gaming_budget_min"
+          type="number"
+          min="0"
+          max="1440"
+          required
+          value="{{ policy_data.category_budgets_min.get('gaming', 45) }}"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+        />
+      </div>
+      <div>
+        <label for="offline_expiry_days" class="block text-xs font-medium text-slate-700 mb-1">Giữ luật ngoại tuyến (ngày)</label>
+        <input
+          id="offline_expiry_days"
+          name="offline_expiry_days"
+          type="number"
+          min="1"
+          max="30"
+          required
+          value="{{ policy_data.offline_expiry_days }}"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+        />
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-col sm:flex-row gap-4 text-sm text-slate-700">
+      <label class="inline-flex items-center gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          name="enforce_safesearch"
+          value="true"
+          {% if policy_data.enforce_safesearch %}checked{% endif %}
+          class="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+        />
+        <span>Bật SafeSearch khi tìm kiếm</span>
+      </label>
+      <label class="inline-flex items-center gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          name="block_doh_endpoints"
+          value="true"
+          {% if policy_data.block_doh_endpoints %}checked{% endif %}
+          class="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+        />
+        <span>Chặn DNS mã hóa ngoài (DoH) để lọc web ổn định</span>
+      </label>
+    </div>
+  </section>
+
+  <!-- 6 nhóm nội dung -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+    <h2 class="text-base font-semibold text-slate-900 mb-1">2. Nhóm nội dung bị chặn</h2>
+    <p class="text-xs text-slate-500 mb-3">Đánh dấu các nhóm bạn muốn tạm chặn đối với {{ child.display_name }}.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+      {% for cat in categories %}
+        <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 text-sm cursor-pointer hover:bg-slate-50">
+          <input
+            type="checkbox"
+            name="blocked_categories"
+            value="{{ cat.id }}"
+            {% if cat.id in policy_data.blocked_categories %}checked{% endif %}
+            class="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+          />
+          <span class="font-medium text-slate-800">{{ cat.label_vi }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Lưới lịch tuần 7x48 -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">3. Lịch tuần cho phép (7 ngày × 48 khung 30 phút)</h2>
+        <p class="text-xs text-slate-500">Chạm hoặc nhấn giữ + kéo để bật/tắt khung giờ. Vuốt ngang trên điện thoại nếu cần.</p>
+      </div>
+      <div class="flex items-center gap-3 text-xs text-slate-600">
+        <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded bg-teal-600"></span> Cho phép</span>
+        <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded bg-slate-300"></span> Khóa</span>
+      </div>
+    </div>
+    <div id="schedule-grid-container" class="mt-2"></div>
+  </section>
+
+  <!-- Quy tắc tên miền + NT6 -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+    <div class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+      <strong>Nguyên tắc an toàn NT6:</strong> Các trang khẩn cấp và giáo dục thiết yếu sau <strong>không bao giờ được phép chặn</strong>:
+      <span class="font-mono">
+        {% for d in emergency_allowlist %}{{ d }}{% if not loop.last %}, {% endif %}{% endfor %}
+      </span>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="text-base font-semibold text-slate-900">4. Quy tắc tên miền riêng</h2>
+      <button
+        type="button"
+        onclick="addDomainRuleRow()"
+        class="px-3 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold hover:bg-teal-100"
+      >
+        + Thêm tên miền
+      </button>
+    </div>
+    <div id="domain-rules-container" class="space-y-2"></div>
+  </section>
+
+  <!-- Quy tắc ứng dụng -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">5. Quy tắc ứng dụng riêng</h2>
+        <p class="text-xs text-slate-500">Ghi rõ lý do để hiển thị minh bạch cho con nếu bị chặn (NT4).</p>
+      </div>
+      <button
+        type="button"
+        onclick="addAppRuleRow()"
+        class="px-3 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold hover:bg-teal-100"
+      >
+        + Thêm ứng dụng
+      </button>
+    </div>
+    <div id="app-rules-container" class="space-y-2"></div>
+  </section>
+
+  <div class="flex flex-wrap items-center justify-end gap-3">
+    <a href="/parent/children/{{ child.id }}" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-700 hover:bg-slate-50">
+      Hủy thay đổi
+    </a>
+    <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 transition">
+      Lưu & đồng bộ xuống máy con
+    </button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/schedule_grid.js"></script>
+<script>
+  (function () {
+    var initialMatrix = {{ policy_data.weekly_schedule_7x48 | tojson }};
+    var initialAppRules = {{ policy_data.app_rules | tojson }};
+    var initialDomainRules = {{ policy_data.domain_rules | tojson }};
+    var categories = {{ categories | tojson }};
+    var defaultSetBy = {{ parent_name | tojson }};
+
+    var gridApi = initScheduleGrid("schedule-grid-container", "weekly_schedule_7x48_json", initialMatrix);
+
+    function makeCategorySelect(selectedValue) {
+      var select = document.createElement("select");
+      select.className = "rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white";
+      categories.forEach(function (cat) {
+        var opt = document.createElement("option");
+        opt.value = cat.id;
+        opt.textContent = cat.label_vi;
+        if (cat.id === selectedValue) opt.selected = true;
+        select.appendChild(opt);
+      });
+      return select;
+    }
+
+    function makeAllowedSelect(allowedVal) {
+      var select = document.createElement("select");
+      select.className = "rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white";
+      var allowOpt = document.createElement("option");
+      allowOpt.value = "true";
+      allowOpt.textContent = "Cho phép";
+      var blockOpt = document.createElement("option");
+      blockOpt.value = "false";
+      blockOpt.textContent = "Chặn";
+      if (allowedVal === false) {
+        blockOpt.selected = true;
+      } else {
+        allowOpt.selected = true;
+      }
+      select.appendChild(allowOpt);
+      select.appendChild(blockOpt);
+      return select;
+    }
+
+    function makeInput(placeholder, value, cls) {
+      var inp = document.createElement("input");
+      inp.type = "text";
+      inp.placeholder = placeholder;
+      inp.value = value || "";
+      inp.className = "rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs " + (cls || "");
+      return inp;
+    }
+
+    function makeRemoveBtn(rowEl) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Xóa";
+      btn.className = "px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs hover:bg-rose-50";
+      btn.addEventListener("click", function () {
+        rowEl.remove();
+        syncRuleHiddenInputs();
+      });
+      return btn;
+    }
+
+    window.addDomainRuleRow = function (rule) {
+      var r = rule || { domain: "", category: "education", allowed: false, reason: "", set_by: defaultSetBy };
+      var container = document.getElementById("domain-rules-container");
+      var row = document.createElement("div");
+      row.className = "domain-rule-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded-xl border border-slate-200 bg-slate-50";
+
+      var domainInp = makeInput("Tên miền (VD: example.com)", r.domain, "w-full sm:col-span-3 font-mono");
+      domainInp.dataset.field = "domain";
+      var catSel = makeCategorySelect(r.category || "education");
+      catSel.className += " w-full sm:col-span-2";
+      catSel.dataset.field = "category";
+      var allowSel = makeAllowedSelect(r.allowed);
+      allowSel.className += " w-full sm:col-span-2";
+      allowSel.dataset.field = "allowed";
+      var reasonInp = makeInput("Lý do minh bạch (NT4)", r.reason, "w-full sm:col-span-3");
+      reasonInp.dataset.field = "reason";
+      var setByInp = makeInput("Người đặt", r.set_by || defaultSetBy, "w-full sm:col-span-1");
+      setByInp.dataset.field = "set_by";
+      var rmWrap = document.createElement("div");
+      rmWrap.className = "sm:col-span-1 flex justify-end";
+      rmWrap.appendChild(makeRemoveBtn(row));
+
+      [domainInp, catSel, allowSel, reasonInp, setByInp].forEach(function (el) {
+        el.addEventListener("input", syncRuleHiddenInputs);
+        el.addEventListener("change", syncRuleHiddenInputs);
+        row.appendChild(el);
+      });
+      row.appendChild(rmWrap);
+      container.appendChild(row);
+      syncRuleHiddenInputs();
+    };
+
+    window.addAppRuleRow = function (rule) {
+      var r = rule || { process_name: "", sha256: "", category: "gaming", allowed: false, reason: "", set_by: defaultSetBy };
+      var container = document.getElementById("app-rules-container");
+      var row = document.createElement("div");
+      row.className = "app-rule-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded-xl border border-slate-200 bg-slate-50";
+
+      var procInp = makeInput("Tên tiến trình (VD: game.exe)", r.process_name, "w-full sm:col-span-2 font-mono");
+      procInp.dataset.field = "process_name";
+      var shaInp = makeInput("SHA-256 (tùy chọn)", r.sha256, "w-full sm:col-span-2 font-mono");
+      shaInp.dataset.field = "sha256";
+      var catSel = makeCategorySelect(r.category || "gaming");
+      catSel.className += " w-full sm:col-span-2";
+      catSel.dataset.field = "category";
+      var allowSel = makeAllowedSelect(r.allowed);
+      allowSel.className += " w-full sm:col-span-1";
+      allowSel.dataset.field = "allowed";
+      var reasonInp = makeInput("Lý do minh bạch (NT4)", r.reason, "w-full sm:col-span-3");
+      reasonInp.dataset.field = "reason";
+      var setByInp = makeInput("Người đặt", r.set_by || defaultSetBy, "w-full sm:col-span-1");
+      setByInp.dataset.field = "set_by";
+      var rmWrap = document.createElement("div");
+      rmWrap.className = "sm:col-span-1 flex justify-end";
+      rmWrap.appendChild(makeRemoveBtn(row));
+
+      [procInp, shaInp, catSel, allowSel, reasonInp, setByInp].forEach(function (el) {
+        el.addEventListener("input", syncRuleHiddenInputs);
+        el.addEventListener("change", syncRuleHiddenInputs);
+        row.appendChild(el);
+      });
+      row.appendChild(rmWrap);
+      container.appendChild(row);
+      syncRuleHiddenInputs();
+    };
+
+    function syncRuleHiddenInputs() {
+      var domainRules = [];
+      document.querySelectorAll(".domain-rule-row").forEach(function (row) {
+        var domain = row.querySelector('[data-field="domain"]').value.trim();
+        if (!domain) return;
+        domainRules.push({
+          domain: domain,
+          category: row.querySelector('[data-field="category"]').value,
+          allowed: row.querySelector('[data-field="allowed"]').value === "true",
+          reason: row.querySelector('[data-field="reason"]').value.trim(),
+          set_by: row.querySelector('[data-field="set_by"]').value.trim() || defaultSetBy,
+        });
+      });
+      document.getElementById("domain_rules_json").value = JSON.stringify(domainRules);
+
+      var appRules = [];
+      document.querySelectorAll(".app-rule-row").forEach(function (row) {
+        var proc = row.querySelector('[data-field="process_name"]').value.trim();
+        if (!proc) return;
+        appRules.push({
+          process_name: proc,
+          sha256: row.querySelector('[data-field="sha256"]').value.trim(),
+          category: row.querySelector('[data-field="category"]').value,
+          allowed: row.querySelector('[data-field="allowed"]').value === "true",
+          reason: row.querySelector('[data-field="reason"]').value.trim(),
+          set_by: row.querySelector('[data-field="set_by"]').value.trim() || defaultSetBy,
+        });
+      });
+      document.getElementById("app_rules_json").value = JSON.stringify(appRules);
+    }
+
+    (initialDomainRules || []).forEach(window.addDomainRuleRow);
+    (initialAppRules || []).forEach(window.addAppRuleRow);
+    syncRuleHiddenInputs();
+
+    document.getElementById("policy-form").addEventListener("submit", function () {
+      if (gridApi) gridApi.serializeGrid();
+      syncRuleHiddenInputs();
+    });
+  })();
+</script>
+{% endblock %}

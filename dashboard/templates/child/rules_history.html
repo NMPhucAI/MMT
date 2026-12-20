@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Nhật ký luật — OGK Companion{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  {% if session_role == "parent" %}
+    <div class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+      <span>Bạn đang xem thử nhật ký luật dành cho <strong>{{ child.display_name }}</strong>.</span>
+      <a href="/parent/children/{{ child.id }}" class="font-semibold underline">Quay về trang phụ huynh</a>
+    </div>
+  {% endif %}
+
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Nhật ký luật của {{ child.display_name }}</h1>
+      <p class="text-sm text-slate-600 mt-0.5">Mọi lần bố mẹ thay đổi quy định đều được ghi lại công khai để em biết rõ.</p>
+    </div>
+    <a href="/child/today{% if session_role == 'parent' %}?child_id={{ child.id }}{% endif %}" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium text-teal-800 hover:bg-teal-50">
+      &larr; Hôm nay của em
+    </a>
+  </div>
+
+  <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+    {% if friendly_logs %}
+      <ol class="space-y-3">
+        {% for entry in friendly_logs %}
+          <li class="rounded-xl border border-slate-200 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 text-xs font-semibold">
+                {{ entry.label }}
+              </span>
+              <span class="text-xs text-slate-500">{{ entry.ts | fmt_vn_time }}</span>
+            </div>
+            <p class="mt-2 text-sm text-slate-800">{{ entry.summary }}</p>
+            <p class="mt-1 text-xs text-slate-500">Người thực hiện: {{ entry.actor }}</p>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="text-sm text-slate-500 py-4 text-center">Chưa có thay đổi nào được ghi lại cho hồ sơ của em.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

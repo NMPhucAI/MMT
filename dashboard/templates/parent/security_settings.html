@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Bảo mật tài khoản — OGK Companion{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+  <a href="/parent" class="text-xs text-teal-700 hover:underline">&larr; Quay lại Tổng quan</a>
+  <h1 class="text-2xl font-bold text-slate-900 mt-2 mb-1">Bảo mật tài khoản phụ huynh</h1>
+  <p class="text-sm text-slate-600 mb-5">Bật xác thực hai lớp (TOTP) để bảo vệ cài đặt gia đình và quyền gỡ cài đặt OGK-Agent.</p>
+
+  {% if error_message %}
+    <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
+      {{ error_message }}
+    </div>
+  {% endif %}
+  {% if success_message %}
+    <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+      {{ success_message }}
+    </div>
+  {% endif %}
+
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Xác thực hai lớp (TOTP 2FA)</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Tài khoản: {{ parent_email }}</p>
+      </div>
+      {% if totp_enabled %}
+        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">Đã bật 2FA</span>
+      {% else %}
+        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">Chưa bật</span>
+      {% endif %}
+    </div>
+
+    {% if setup_secret %}
+      <div class="rounded-xl border border-teal-200 bg-teal-50 p-4 space-y-3">
+        <p class="text-sm font-medium text-teal-900">Bước 1: Thêm khóa bí mật vào ứng dụng Authenticator</p>
+        <div>
+          <p class="text-xs text-teal-800 mb-1">Khóa bí mật (Base32):</p>
+          <p class="font-mono text-sm font-bold bg-white border border-teal-200 rounded-lg px-3 py-2 break-all select-all">
+            {{ setup_secret }}
+          </p>
+        </div>
+        <div>
+          <p class="text-xs text-teal-800 mb-1">Đường dẫn <code>otpauth://</code>:</p>
+          <p class="font-mono text-[11px] bg-white border border-teal-200 rounded-lg px-3 py-2 break-all select-all">
+            {{ provisioning_uri }}
+          </p>
+        </div>
+
+        <form method="post" action="/parent/security/totp/confirm" class="pt-2 space-y-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <label for="totp-confirm-code" class="block text-sm font-medium text-teal-900">
+            Bước 2: Nhập mã 6 số hiển thị trên ứng dụng để xác nhận
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="totp-confirm-code"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              required
+              maxlength="6"
+              placeholder="123456"
+              class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm tracking-widest bg-white focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+            />
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 transition"
+            >
+              Xác nhận bật 2FA
+            </button>
+          </div>
+        </form>
+      </div>
+    {% else %}
+      <form method="post" action="/parent/security/totp/setup">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <button
+          type="submit"
+          class="px-4 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 transition"
+        >
+          {% if totp_enabled %}Khởi tạo lại mã 2FA{% else %}Khởi tạo mã 2FA{% endif %}
+        </button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

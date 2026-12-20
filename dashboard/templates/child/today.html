@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Hôm nay của em — OGK Companion{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  {% if session_role == "parent" %}
+    <div class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+      <span>Bạn đang xem thử chế độ minh bạch của <strong>{{ report.child_display_name }}</strong>.</span>
+      <a href="/parent/children/{{ report.child_id }}" class="font-semibold underline">Quay về trang phụ huynh</a>
+    </div>
+  {% endif %}
+
+  <!-- Lời chào thân thiện -->
+  <section class="rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white p-5 shadow-sm">
+    <h1 class="text-2xl font-bold">Chào {{ report.child_display_name }}!</h1>
+    <p class="text-sm text-teal-50 mt-1">
+      Hôm nay là {% if report.is_weekend %}cuối tuần{% else %}ngày thường{% endif %}. Đây là trang để em tự xem giống hệt bố mẹ xem — hoàn toàn minh bạch!
+    </p>
+  </section>
+
+  <!-- Thời gian hôm nay -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+    <div class="flex flex-wrap items-end justify-between gap-2 mb-2">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Thời gian dùng máy tính hôm nay</h2>
+        <p class="text-xs text-slate-500">Nếu em đứng dậy nghỉ quá 5 phút, đồng hồ tự tạm dừng nhé.</p>
+      </div>
+      <div class="text-right">
+        <span class="text-2xl font-bold text-teal-700">{{ "%.0f"|format(report.today_minutes) }}</span>
+        <span class="text-sm text-slate-500">/ {{ report.quota_minutes }} phút</span>
+      </div>
+    </div>
+
+    <div class="ogk-progress-track h-4">
+      <div
+        class="ogk-progress-fill {% if report.percent_used >= 90 %}bg-rose-500{% elif report.percent_used >= 70 %}bg-amber-500{% else %}bg-emerald-500{% endif %}"
+        style="width: {{ report.percent_used }}%;"
+      ></div>
+    </div>
+
+    <p class="mt-2 text-sm text-slate-700">
+      Em còn lại khoảng <strong class="text-emerald-700">{{ "%.0f"|format(report.remaining_minutes) }} phút</strong> hôm nay
+      ({{ "%.0f"|format(report.percent_used) }}% thời gian gia đình đã thống nhất).
+    </p>
+  </section>
+
+  <!-- Thẻ nhắc nghỉ mắt 20-20-20 -->
+  <section class="rounded-2xl border border-sky-200 bg-sky-50 p-4 flex items-start gap-3">
+    <div class="shrink-0 h-10 w-10 rounded-xl bg-sky-200 text-sky-900 font-bold text-xs flex items-center justify-center">
+      20-20-20
+    </div>
+    <div>
+      <h2 class="text-sm font-bold text-sky-950">Nhắc em nghỉ mắt nhé!</h2>
+      <p class="text-sm text-sky-900 mt-0.5">{{ report.eye_care_reminder }}</p>
+    </div>
+  </section>
+
+  <!-- Top 5 phần mềm & trang web hôm nay -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <h2 class="text-base font-semibold text-slate-900 mb-3">5 phần mềm em mở nhiều nhất hôm nay</h2>
+      {% if report.top_apps %}
+        <ul class="divide-y divide-slate-100 text-sm">
+          {% for item in report.top_apps %}
+            <li class="py-2 flex items-center justify-between gap-2">
+              <span class="font-medium text-slate-800 truncate">{{ item.subject }}</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 whitespace-nowrap">
+                {{ item.total_minutes }} phút
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-sm text-slate-500">Hôm nay chưa ghi nhận phần mềm nào.</p>
+      {% endif %}
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <h2 class="text-base font-semibold text-slate-900 mb-3">5 trang web em ghé thăm hôm nay</h2>
+      {% if report.top_domains %}
+        <ul class="divide-y divide-slate-100 text-sm">
+          {% for item in report.top_domains %}
+            <li class="py-2 flex items-center justify-between gap-2">
+              <span class="font-medium text-slate-800 truncate">{{ item.subject }}</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 whitespace-nowrap">
+                {{ item.total_minutes }} phút
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-sm text-slate-500">Hôm nay chưa ghi nhận trang web nào.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Trạng thái yêu cầu Xin thêm giờ / Báo chặn nhầm -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+    <h2 class="text-base font-semibold text-slate-900 mb-3">Lời nhắn của em và bố mẹ</h2>
+    {% if report.recent_feedbacks %}
+      <div class="space-y-2.5">
+        {% for fb in report.recent_feedbacks %}
+          <div class="rounded-xl border border-slate-200 p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span class="font-medium text-slate-800">
+                {% if fb.kind == "extra_time" %}
+                  Em xin thêm {{ fb.subject }} phút
+                {% else %}
+                  Em hỏi về trang web <span class="font-mono text-xs">{{ fb.subject }}</span>
+                {% endif %}
+              </span>
+
+              {% if fb.status == "pending" %}
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-medium">Bố mẹ đang xem</span>
+              {% elif fb.status == "approved" %}
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-medium">Bố mẹ đồng ý rồi</span>
+              {% else %}
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-medium">Lần này chưa được</span>
+              {% endif %}
+            </div>
+            {% if fb.parent_response_note %}
+              <p class="mt-2 text-xs text-slate-700 bg-teal-50 border border-teal-100 rounded-lg px-3 py-2">
+                Lời nhắn của bố mẹ: {{ fb.parent_response_note }}
+              </p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500">Em chưa gửi yêu cầu xin thêm giờ hay báo chặn nhầm nào.</p>
+    {% endif %}
+  </section>
+
+  <!-- Liên kết nhanh chỉ đọc -->
+  <div class="flex flex-wrap gap-3 text-xs font-medium">
+    <a href="/child/rules-history{% if session_role == 'parent' %}?child_id={{ report.child_id }}{% endif %}" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-teal-800 hover:bg-teal-50">
+      Xem nhật ký thay đổi luật của bố mẹ
+    </a>
+    <a href="/child/privacy" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+      Ứng dụng này ghi nhận gì về em?
+    </a>
+  </div>
+</div>
+{% endblock %}

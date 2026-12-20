@@ -1,0 +1,33 @@
+<div id="child-view-code-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+  <h2 class="text-base font-semibold text-slate-900">Mã xem minh bạch cho con (Góc của Con)</h2>
+  <p class="text-xs text-slate-600 mt-1">
+    Con dùng mã này tại tab <strong>Góc của Con</strong> trên trang đăng nhập để tự xem thời gian hôm nay và nhật ký luật (chỉ đọc, không sửa/xóa được).
+  </p>
+
+  {% if child_view_code %}
+    <div class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center">
+      <p class="text-xs font-medium text-emerald-800">Mã mới (chỉ hiển thị lần này)</p>
+      <p class="mt-1 font-mono text-2xl font-bold tracking-[0.2em] text-emerald-900 select-all">{{ child_view_code }}</p>
+      <p class="mt-1 text-[11px] text-emerald-700">Lưu lại và đưa cho con. Khi tạo mã mới, mã cũ sẽ tự động hết hiệu lực.</p>
+    </div>
+  {% elif child.child_view_code_hash %}
+    <p class="mt-2 text-xs text-slate-500">
+      Hồ sơ đã có mã xem đang hoạt động. Bấm nút bên dưới nếu muốn cấp lại mã mới.
+    </p>
+  {% endif %}
+
+  <form
+    hx-post="/partials/children/{{ child.id }}/child-view-code"
+    hx-target="#child-view-code-card"
+    hx-swap="outerHTML"
+    class="mt-3"
+  >
+    <input type="hidden" name="csrf_token" value="{{ csrf_token | default('') }}" />
+    <button
+      type="submit"
+      class="px-4 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-sm font-medium hover:bg-emerald-100 transition"
+    >
+      Tạo mã xem mới cho con
+    </button>
+  </form>
+</div>
