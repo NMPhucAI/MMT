@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Ứng dụng này ghi nhận gì về em? — OGK Companion{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-5">
+  <section class="rounded-2xl bg-gradient-to-r from-teal-700 to-emerald-600 text-white p-5 shadow-sm">
+    <h1 class="text-2xl font-bold">Ứng dụng này ghi nhận gì về em?</h1>
+    <p class="text-sm text-teal-50 mt-2 leading-relaxed">
+      Chào em! Ứng dụng <strong>OGK</strong> ở góc màn hình là người bạn nhắc giờ nghỉ mắt và giúp bố mẹ cùng em giữ thói quen dùng máy tính lành mạnh. Ứng dụng <strong>không bao giờ chạy lén</strong> sau lưng em.
+    </p>
+  </section>
+
+  <!-- Hộp nổi bật Tổng đài 111 -->
+  <section class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 shadow-sm">
+    <h2 class="text-base font-bold text-amber-950">Cần giúp đỡ khẩn cấp? Em luôn có người lắng nghe!</h2>
+    <p class="text-sm text-amber-900 mt-1 leading-relaxed">
+      <strong>Tổng đài quốc gia bảo vệ trẻ em 111</strong> (miễn phí 24/7) và trang web
+      <a href="https://tongdai111.vn" target="_blank" rel="noopener noreferrer" class="font-bold underline">tongdai111.vn</a>
+      <strong>luôn luôn mở</strong> cho em trong mọi trường hợp — không ai có thể chặn được.
+    </p>
+    <p class="text-xs text-amber-800 mt-2">
+      Các trang thiết yếu khác luôn mở: <code>moet.gov.vn</code>, <code>chongthurac.vn</code>, <code>dichvucong.gov.vn</code>.
+    </p>
+  </section>
+
+  <!-- 3 điều ứng dụng biết -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+    <h2 class="text-lg font-bold text-slate-900 mb-3">Ứng dụng CHỈ biết 3 điều đơn giản</h2>
+    <ol class="space-y-3 text-sm text-slate-700 leading-relaxed list-decimal list-inside">
+      <li>
+        <strong>Hôm nay em đã ngồi máy tính bao nhiêu phút</strong> (nếu em đứng dậy nghỉ quá 5 phút, đồng hồ sẽ tự dừng không tính giờ của em!).
+      </li>
+      <li>
+        <strong>Tên phần mềm em mở</strong> (ví dụ: <code>Scratch</code>, <code>Word</code>) và <strong>tên trang web chính</strong> (ví dụ: <code>wikipedia.org</code>).
+      </li>
+      <li>
+        <strong>Khi nào một trang web hoặc trò chơi tạm nghỉ</strong> theo lịch gia đình đã thống nhất.
+      </li>
+    </ol>
+  </section>
+
+  <!-- Những điều tuyệt đối không thu thập -->
+  <section class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm">
+    <h2 class="text-lg font-bold text-rose-900 mb-3">Những điều ứng dụng KHÔNG BAO GIỜ xem trộm</h2>
+    <ul class="space-y-2 text-sm text-slate-700 leading-relaxed list-disc list-inside">
+      <li>Không đọc tin nhắn, email hay bài văn em đang viết.</li>
+      <li>Không lưu đường dẫn web chi tiết hay từ khóa em tìm kiếm.</li>
+      <li>Không chụp màn hình, không bật webcam hay micro.</li>
+      <li>Không theo dõi phím em gõ (không có keylogger).</li>
+      <li>Không chia sẻ dữ liệu cho bất kỳ bên thứ ba hay quảng cáo nào.</li>
+    </ul>
+  </section>
+
+  <!-- Quyền của em -->
+  <section class="bg-white rounded-2xl border border-teal-200 p-5 shadow-sm">
+    <h2 class="text-lg font-bold text-teal-900 mb-3">Quyền của em</h2>
+    <ul class="space-y-2 text-sm text-slate-700 leading-relaxed list-disc list-inside">
+      <li>Em luôn nhìn thấy biểu tượng ứng dụng sáng ở góc dưới màn hình khi đang hoạt động.</li>
+      <li>Em được xem trang <strong>“Hôm nay của em”</strong> giống hệt trang bố mẹ xem, và xem rõ bố mẹ đã thay đổi quy định lúc nào.</li>
+      <li>Nếu em đang làm dở bài tập hoặc thấy một trang học tập bị chặn nhầm, em hãy bấm <strong>“Xin thêm giờ”</strong> hoặc <strong>“Báo chặn nhầm”</strong> để nhắn ngay cho bố mẹ nhé!</li>
+      <li>Dữ liệu cũ tự động xóa sau <strong>90 ngày</strong> (hoặc bố mẹ có thể xóa ngay bất cứ lúc nào).</li>
+    </ul>
+    <p class="mt-3 text-xs text-slate-500">
+      Thiết kế tuân thủ Luật Trẻ em 2016 (Điều 21, 54) và Nghị định 13/2023/NĐ-CP về Bảo vệ dữ liệu cá nhân của trẻ em.
+    </p>
+  </section>
+</div>
+{% endblock %}

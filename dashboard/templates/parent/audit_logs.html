@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Nhật ký kiểm toán — {{ child.display_name }} — OGK Companion{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="/parent/children/{{ child.id }}" class="text-xs text-teal-700 hover:underline">&larr; Quay lại hồ sơ {{ child.display_name }}</a>
+  <div class="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Nhật ký kiểm toán — {{ child.display_name }}</h1>
+      <p class="text-xs text-slate-500">Ghi lại minh bạch mọi thay đổi luật, lệnh khẩn và thao tác nhạy cảm (NT5).</p>
+    </div>
+    <div class="flex flex-wrap gap-2 text-xs font-medium">
+      <a href="/parent/children/{{ child.id }}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">Chi tiết</a>
+      <a href="/parent/children/{{ child.id }}/policy" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">Chính sách</a>
+      <a href="/parent/children/{{ child.id }}/reports" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">Báo cáo</a>
+      <a href="/parent/children/{{ child.id }}/audit" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white">Nhật ký</a>
+    </div>
+  </div>
+</div>
+
+<section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+  {% if audit['items'] %}
+    <div class="table-scroll">
+      <table class="w-full text-xs">
+        <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+          <tr>
+            <th class="text-left px-3 py-2.5 whitespace-nowrap">Thời gian</th>
+            <th class="text-left px-3 py-2.5 whitespace-nowrap">Người thực hiện</th>
+            <th class="text-left px-3 py-2.5 whitespace-nowrap">IP</th>
+            <th class="text-left px-3 py-2.5 whitespace-nowrap">Hành động</th>
+            <th class="text-left px-3 py-2.5">Giá trị cũ → Giá trị mới</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for row in audit['items'] %}
+            <tr class="align-top">
+              <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">{{ row.ts | fmt_vn_time }}</td>
+              <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">{{ row.actor }}</td>
+              <td class="px-3 py-2.5 font-mono text-slate-500 whitespace-nowrap">{{ row.ip_address }}</td>
+              <td class="px-3 py-2.5 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 font-medium">
+                  {{ row.action | action_label_vi }}
+                </span>
+                <div class="text-[10px] text-slate-400 font-mono mt-0.5">{{ row.action }}</div>
+              </td>
+              <td class="px-3 py-2.5 font-mono text-[11px] text-slate-700 break-all max-w-xs">
+                {% if row.old_value_json %}
+                  <span class="text-slate-500">{{ row.old_value_json }}</span>
+                  <span class="mx-1 text-slate-400">→</span>
+                {% endif %}
+                <span>{{ row.new_value_json | default("—") }}</span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+      <span>Trang {{ audit.page }} / {{ audit.total_pages }} ({{ audit.total }} bản ghi)</span>
+      <div class="flex gap-2">
+        {% if audit.page > 1 %}
+          <a
+            href="/parent/children/{{ child.id }}/audit?page={{ audit.page - 1 }}&page_size={{ audit.page_size }}"
+            class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-50"
+          >Trang trước</a>
+        {% endif %}
+        {% if audit.page < audit.total_pages %}
+          <a
+            href="/parent/children/{{ child.id }}/audit?page={{ audit.page + 1 }}&page_size={{ audit.page_size }}"
+            class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-50"
+          >Trang sau</a>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <p class="p-6 text-sm text-slate-500 text-center">Chưa có bản ghi kiểm toán nào cho hồ sơ này.</p>
+  {% endif %}
+</section>
+{% endblock %}

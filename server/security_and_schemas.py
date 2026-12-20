@@ -12,6 +12,7 @@ import base64
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import os
+import threading
 
 
 MIN_PASSWORD_LENGTH = 10
@@ -27,35 +28,41 @@ def validate_parent_password_strength(password: str) -> None:
 
 @dataclass
 class LoginAttemptTracker:
-    """Theo dõi khóa tạm 15 phút sau 5 lần đăng nhập sai liên tiếp (F5)."""
+    """Theo dõi khóa tạm 15 phút sau 5 lần đăng nhập sai liên tiếp (F5, thread-safe)."""
 
     failures: dict[str, list[datetime]] = field(default_factory=dict)
     locked_until: dict[str, datetime] = field(default_factory=dict)
+    _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False, compare=False)
 
     def is_locked(self, key: str, now: datetime | None = None) -> bool:
         now = now or datetime.now(timezone.utc)
-        until = self.locked_until.get(key)
-        if until and now < until:
-            return True
-        if until and now >= until:
-            self.locked_until.pop(key, None)
-            self.failures.pop(key, None)
-        return False
+        with self._lock:
+            until = self.locked_until.get(key)
+            if until and now < until:
+                return True
+            if until and now >= until:
+                self.locked_until.pop(key, None)
+                self.failures.pop(key, None)
+            return False
 
     def record_failure(self, key: str, now: datetime | None = None) -> bool:
         """Ghi nhận 1 lần sai; trả về True nếu tài khoản/IP vừa bị khóa 15 phút."""
         now = now or datetime.now(timezone.utc)
-        recent = [ts for ts in self.failures.get(key, []) if now - ts <= timedelta(minutes=LOCKOUT_MINUTES)]
-        recent.append(now)
-        self.failures[key] = recent
-        if len(recent) >= MAX_FAILED_ATTEMPTS:
-            self.locked_until[key] = now + timedelta(minutes=LOCKOUT_MINUTES)
-            return True
-        return False
+        with self._lock:
+            recent = [
+                ts for ts in self.failures.get(key, []) if now - ts <= timedelta(minutes=LOCKOUT_MINUTES)
+            ]
+            recent.append(now)
+            self.failures[key] = recent
+            if len(recent) >= MAX_FAILED_ATTEMPTS:
+                self.locked_until[key] = now + timedelta(minutes=LOCKOUT_MINUTES)
+                return True
+            return False
 
     def reset(self, key: str) -> None:
-        self.failures.pop(key, None)
-        self.locked_until.pop(key, None)
+        with self._lock:
+            self.failures.pop(key, None)
+            self.locked_until.pop(key, None)
 
 
 def check_child_ownership_anti_idor(

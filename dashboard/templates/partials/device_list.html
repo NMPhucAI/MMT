@@ -1,0 +1,62 @@
+<div id="device-list-panel" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+  <div class="flex items-center justify-between gap-2 mb-3">
+    <h2 class="text-base font-semibold text-slate-900">Thiết bị đã ghép đôi</h2>
+    <span class="text-xs text-slate-500">{{ devices | length }} thiết bị</span>
+  </div>
+
+  {% if devices %}
+    <div class="space-y-2.5">
+      {% for dev in devices %}
+        <div class="rounded-xl border {% if dev.revoked_at %}border-slate-200 bg-slate-50 opacity-75{% else %}border-slate-200 bg-white{% endif %} p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              {% if dev.revoked_at %}
+                <span class="status-dot status-dot-offline" title="Đã thu hồi"></span>
+                <span class="font-semibold text-sm text-slate-600 truncate">{{ dev.hostname }}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-medium">Đã thu hồi</span>
+              {% elif dev.online %}
+                <span class="status-dot status-dot-online" title="WebSocket trực tuyến"></span>
+                <span class="font-semibold text-sm text-slate-900 truncate">{{ dev.hostname }}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium">Online</span>
+              {% else %}
+                <span class="status-dot status-dot-offline" title="Ngoại tuyến"></span>
+                <span class="font-semibold text-sm text-slate-900 truncate">{{ dev.hostname }}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">Offline</span>
+              {% endif %}
+
+              {% if dev.clock_drift_warning %}
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">
+                  Lệch đồng hồ {{ "%.0f"|format(dev.last_clock_drift_sec | abs) }}s
+                </span>
+              {% endif %}
+            </div>
+
+            <div class="mt-1 text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+              <span>Hoạt động gần nhất: {{ dev.last_seen_at | fmt_vn_time }}</span>
+              <span>Phiên bản luật: v{{ dev.last_policy_version }}</span>
+            </div>
+          </div>
+
+          {% if not dev.revoked_at %}
+            <form
+              hx-post="/partials/devices/{{ dev.id }}/revoke"
+              hx-target="#device-list-panel"
+              hx-swap="outerHTML"
+              hx-confirm="Bạn chắc chắn muốn thu hồi quyền truy cập của thiết bị {{ dev.hostname }}?"
+            >
+              <input type="hidden" name="csrf_token" value="{{ csrf_token | default('') }}" />
+              <button
+                type="submit"
+                class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-medium hover:bg-rose-50 transition"
+              >
+                Thu hồi
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-slate-500 py-2">Chưa có thiết bị nào được ghép đôi với hồ sơ này.</p>
+  {% endif %}
+</div>

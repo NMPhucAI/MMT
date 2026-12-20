@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập — OGK Companion{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-4">
+  <div class="text-center mb-6">
+    <h1 class="text-2xl font-bold text-slate-900">Đồng hành cùng con trên máy tính</h1>
+    <p class="text-sm text-slate-600 mt-1">Minh bạch · Không theo dõi lén · An toàn là ưu tiên số 1</p>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <!-- 2 tab chuyển bằng JS thuần -->
+    <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-sm font-medium">
+      <button
+        type="button"
+        id="tab-btn-parent"
+        onclick="switchLoginTab('parent')"
+        class="py-3 px-2 text-center border-b-2 transition"
+      >
+        Phụ huynh đăng nhập
+      </button>
+      <button
+        type="button"
+        id="tab-btn-child"
+        onclick="switchLoginTab('child')"
+        class="py-3 px-2 text-center border-b-2 transition"
+      >
+        Góc của Con
+      </button>
+    </div>
+
+    <div class="p-5">
+      {% if error_message %}
+        <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800" role="alert">
+          {{ error_message }}
+        </div>
+      {% endif %}
+
+      <!-- Tab 1: Phụ huynh -->
+      <form id="panel-parent" method="post" action="/login" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            value="{{ email | default('') }}"
+            placeholder="phuhuynh@example.com"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+          />
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-sm font-medium text-slate-700 mb-1">Mật khẩu</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Nhập mật khẩu"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+          />
+        </div>
+
+        <div>
+          <label for="login-totp" class="block text-sm font-medium text-slate-700 mb-1">
+            Mã xác thực 2 lớp TOTP <span class="text-slate-400 font-normal">(nếu đã bật)</span>
+          </label>
+          <input
+            id="login-totp"
+            name="totp_code"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="6 chữ số"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tracking-widest focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-xl bg-teal-700 text-white py-2.5 text-sm font-semibold hover:bg-teal-800 transition"
+        >
+          Đăng nhập
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+          <a href="/register" class="text-teal-700 font-medium hover:underline">Tạo tài khoản phụ huynh mới</a>
+          <a href="/child/privacy" class="text-slate-600 hover:underline">Quyền riêng tư trẻ em</a>
+        </div>
+      </form>
+
+      <!-- Tab 2: Góc của Con (child-view) -->
+      <form id="panel-child" method="post" action="/child-login" class="space-y-4 hidden">
+        <div class="rounded-xl bg-teal-50 border border-teal-100 p-3 text-xs text-teal-900">
+          Chào em! Nhập <strong>mã xem minh bạch</strong> bố mẹ đưa để xem thời gian dùng máy tính hôm nay và các quy định gia đình nhé.
+        </div>
+
+        <div>
+          <label for="child-access-code" class="block text-sm font-medium text-slate-700 mb-1">Mã xem của em</label>
+          <input
+            id="child-access-code"
+            name="access_code"
+            type="text"
+            required
+            autocomplete="off"
+            placeholder="Ví dụ: BINH2026"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase tracking-widest font-mono focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-xl bg-emerald-600 text-white py-2.5 text-sm font-semibold hover:bg-emerald-700 transition"
+        >
+          Vào Góc của Con
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 text-xs text-center">
+          <a href="/child/privacy" class="text-teal-700 font-medium hover:underline">
+            Ứng dụng này ghi nhận gì về em?
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if dev_mode %}
+  <div class="mt-4 rounded-xl bg-slate-100 border border-slate-200 px-4 py-3 text-xs text-slate-600">
+    <p class="font-semibold text-slate-700 mb-1">Tài khoản demo (chế độ phát triển <code>OGK_DEV_MODE=1</code>):</p>
+    <p>Phụ huynh: <code>phuhuynh.demo@ogk.local</code> / <code>DongHanhCungCon#2026</code></p>
+    <p>Góc của Con: <code>BINH2026</code> hoặc <code>AN2026</code></p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function switchLoginTab(tab) {
+    var isChild = tab === "child";
+    document.getElementById("panel-parent").classList.toggle("hidden", isChild);
+    document.getElementById("panel-child").classList.toggle("hidden", !isChild);
+
+    var parentBtn = document.getElementById("tab-btn-parent");
+    var childBtn = document.getElementById("tab-btn-child");
+
+    if (isChild) {
+      childBtn.className = "py-3 px-2 text-center border-b-2 border-emerald-600 text-emerald-700 bg-white transition";
+      parentBtn.className = "py-3 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition";
+    } else {
+      parentBtn.className = "py-3 px-2 text-center border-b-2 border-teal-700 text-teal-800 bg-white transition";
+      childBtn.className = "py-3 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition";
+    }
+  }
+  switchLoginTab({{ active_tab | default("parent") | tojson }});
+</script>
+{% endblock %}

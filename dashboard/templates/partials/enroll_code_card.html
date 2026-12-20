@@ -1,0 +1,70 @@
+<div id="enroll-code-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+  <h2 class="text-base font-semibold text-slate-900">Ghép đôi máy tính mới</h2>
+  <p class="text-xs text-slate-600 mt-1">
+    Sinh mã một lần (8 ký tự, hiệu lực 10 phút) để cài đặt OGK-Agent trên máy của <strong>{{ child.display_name }}</strong>.
+  </p>
+
+  {% if enroll_error %}
+    <div class="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">
+      {{ enroll_error }}
+    </div>
+  {% endif %}
+
+  {% if enroll_code %}
+    <div class="mt-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-center">
+      <p class="text-xs font-medium text-teal-800 uppercase tracking-wide">Mã ghép đôi của con</p>
+      <p class="mt-1 font-mono text-3xl font-bold tracking-[0.2em] text-teal-900 select-all">{{ enroll_code }}</p>
+      <p class="mt-2 text-xs text-teal-700">
+        Hết hạn sau:
+        <strong id="enroll-countdown-{{ child.id }}" data-ttl="{{ enroll_ttl_sec | default(600) }}">10:00</strong>
+      </p>
+    </div>
+    <script>
+      (function () {
+        var el = document.getElementById("enroll-countdown-{{ child.id }}");
+        if (!el) return;
+        var remaining = Number(el.dataset.ttl || 600);
+        function tick() {
+          if (remaining <= 0) {
+            el.textContent = "Đã hết hạn";
+            return;
+          }
+          var m = Math.floor(remaining / 60);
+          var s = remaining % 60;
+          el.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+          remaining -= 1;
+          window.setTimeout(tick, 1000);
+        }
+        tick();
+      })();
+    </script>
+  {% endif %}
+
+  <form
+    hx-post="/partials/children/{{ child.id }}/enroll-code"
+    hx-target="#enroll-code-card"
+    hx-swap="outerHTML"
+    class="mt-3 space-y-3"
+  >
+    <input type="hidden" name="csrf_token" value="{{ csrf_token | default('') }}" />
+    <label class="flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed cursor-pointer">
+      <input
+        type="checkbox"
+        name="parent_consent_confirmed"
+        value="true"
+        class="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+      />
+      <span>
+        Tôi xác nhận là cha/mẹ hoặc người giám hộ hợp pháp và đồng ý xử lý dữ liệu tối thiểu của trẻ theo
+        <strong>Nghị định 13/2023/NĐ-CP</strong> (Điều 20 về bảo vệ dữ liệu cá nhân của trẻ em).
+      </span>
+    </label>
+
+    <button
+      type="submit"
+      class="w-full sm:w-auto px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 transition"
+    >
+      Tạo mã ghép đôi 8 ký tự
+    </button>
+  </form>
+</div>
