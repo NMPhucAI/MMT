@@ -9,7 +9,9 @@ Module `agent/net_sync` đảm nhiệm tầng lọc mạng DNS cục bộ, kho l
 - Lưu trữ bền vững chính sách đã ký `HMAC-SHA256`, chứng chỉ thiết bị được mã hóa (Windows DPAPI hoặc AES-GCM) và hàng đợi sự kiện 7 trường ngoại tuyến (`local_store.py`).
 - Cung cấp hàm giả lập gói chính sách ký HMAC, máy chủ HTTPS giả lập (`mock_server_stub.py`) và kịch bản kiểm chứng F2 đầu-cuối (`demo_dns_f2.py`).
 - Thực hiện đồng bộ HTTPS TLS 1.2+ có ghim chứng chỉ SHA-256, ghép đôi thiết bị, làm mới token, nhịp tim 60 giây, đồng bộ lô sự kiện và nạp nóng chính sách (`sync_client.py`).
-- Thành phần đang ở trạng thái chưa chốt triển khai (sẽ cập nhật tài liệu trong PR tương ứng): `ws_listener.py` (kênh WebSocket lệnh khẩn dưới 5 giây).
+- Lắng nghe lệnh khẩn thời gian thực dưới 5 giây qua kênh WSS TLS 1.2+ có ghim chứng chỉ SHA-256 trên event loop `asyncio` đơn luồng, chỉ gửi `ack` sau khi thực thi thành công, giới hạn tối đa một lần refresh token cho mỗi đợt bị từ chối xác thực, tự kết nối lại và xử lý `wipe_child_data` / `sync_policy_now` (`ws_listener.py`).
+- Cung cấp script PowerShell khóa DNS card mạng về `127.0.0.1` cùng Windows Defender Firewall chặn DNS/DoT chiều ra và script khôi phục giữ đúng chế độ `Automatic`/`Static` theo `InterfaceGuid` với ghi sao lưu nguyên tử (`scripts/dns_backup_common.ps1`, `scripts/lock_dns_firewall.ps1`, `scripts/restore_dns_firewall.ps1`).
+- Cung cấp script đo hiệu năng M4 (`benchmark_m4.py`) lấy thống kê `p50`/`p95` cho độ trễ DNS, độ trễ áp dụng policy qua WSS so với Heartbeat theo cùng biên đo (`server_publish_to_agent_applied_and_stored`), bộ nhớ RSS và CPU tiến trình.
 
 ## Quy ước dữ liệu và định danh
 
@@ -66,6 +68,33 @@ Tài liệu API chi tiết được cài đặt tại [sync_client.py](file:///c
 | `EnrollResult`, `PolicySyncResult`, `StartupPolicyResult`, `HeartbeatResult`, `EventFlushResult`, `SyncCycleResult` | Các lớp dữ liệu kết quả bất biến trả về từ các phương thức đồng bộ của `SyncClient`. | - |
 | `SyncError`, `CertificatePinningError`, `SyncAuthError`, `SyncNetworkError`, `SyncProtocolError` | Hệ thống ngoại lệ phân loại lỗi ghim chứng chỉ, xác thực, kết nối mạng và giao thức đồng bộ. | - |
 
+### `ws_listener.py`
+
+Tài liệu API chi tiết được cài đặt tại [ws_listener.py](file:///c:/linhtinh/MMT/agent/net_sync/ws_listener.py).
+
+| Lớp / Hàm | Chức năng chính | Lỗi có thể phát sinh |
+|---|---|---|
+| `WsListenerConfig(...)` / `from_sync_config(sync_cfg)` / `from_env()` | Cấu hình bất biến (ép `wss://`, danh sách pin SHA-256, CA, timeout, chu kỳ `ping`, backoff reconnect). | `ValueError` |
+| `WsListener(config, store, sync_client, on_command, on_command_observed, on_policy_updated, on_state_change, connect_fn)` | Máy khách WebSocket TLS 1.2+ có ghim chứng chỉ SHA-256 trước HTTP Upgrade, mặc định chạy `websockets.asyncio.client` (`websockets>=15.0` với `proxy=None`) trên event loop đơn luồng, xác thực bằng header `Authorization: Bearer`. Chỉ gửi `ack` sau khi thực thi thành công và giới hạn một lần refresh cho mỗi đợt bị từ chối xác thực (`401`/`403`/`4401`) cho tới khi có bằng chứng phiên hợp lệ (`pong` hoặc lệnh hợp lệ). | `ValueError` |
+| `start()` / `stop(timeout=5.0)` / `close()` | Khởi chạy hoặc dừng luồng lắng nghe nền an toàn (ngắt chờ backoff ngay lập tức) và đóng sạch socket/event loop. | `RuntimeError`, `ValueError` |
+| `verify_connection_once()` | Kiểm tra một lần bắt tay TLS pinning, xác thực Bearer và cặp `ping`/`pong`. | `CertificatePinningError`, `SyncAuthError`, `SyncNetworkError`, `SyncProtocolError` |
+| `build_ws_url(device_id)` / `wait_connected(timeout=5.0)` / `get_state()` / `get_command_error(cmd_id)` | Dựng URL thiết bị, chờ phiên đã xác minh sẵn sàng, đọc trạng thái `WsListenerState` (có `last_command_error`) và tra cứu lỗi thực thi theo `cmd_id`. | `ValueError` |
+| `set_command_callback` / `set_command_observer_callback` / `set_policy_callback` / `set_state_callback` | Cập nhật handler thực thi bắt buộc, callback chỉ quan sát sau thành công, callback nạp nóng chính sách và callback theo dõi trạng thái kết nối. | - |
+| `WsCommandEvent` / `WsListenerState` | Các lớp dữ liệu bất biến cho lệnh khẩn nhận được (lưu ID đã thành công trước khi gửi `ack`, khử trùng 256 `cmd_id` gần nhất) và trạng thái listener. | - |
+| `VALID_URGENT_COMMAND_TYPES` | Tập hằng số 6 loại lệnh khẩn hợp lệ theo `UrgentCommandType`. | - |
+
+Lưu ý giới hạn giao thức TV3 hiện tại: phía `OGK-Server` chuyển lệnh đã gửi sang trạng thái `delivered` và heartbeat chỉ trả các lệnh `pending`.
+Vì vậy khi lệnh thất bại chưa được gửi `ack`, `WsListener` bảo đảm không đánh dấu thành công, ghi nhận lỗi theo `cmd_id` và sẽ thực thi lại nếu nhận lại cùng `cmd_id`, nhưng server chưa tự động phát lại lệnh `delivered`.
+
+### `scripts/` và `benchmark_m4.py`
+
+| Tệp | Chức năng chính |
+|---|---|
+| [dns_backup_common.ps1](file:///c:/linhtinh/MMT/agent/net_sync/scripts/dns_backup_common.ps1) | Các hàm bọc cmdlet hệ thống và logic thuần quản lý backup DNS schema v2 (`InterfaceGuid`, chế độ `Automatic`/`Static` đọc từ registry `Tcpip`/`Tcpip6` `NameServer` riêng cho IPv4 và IPv6), kiểm tra địa chỉ IP và `AddressFamily` (đủ 4 octet IPv4, hỗ trợ IPv6 rút gọn/scope ID, từ chối null/trống/sai kiểu cho cả v1 và v2), ghi nguyên tử có đọc kiểm tra lại và đọc tương thích ngược backup v1 cũ. |
+| [lock_dns_firewall.ps1](file:///c:/linhtinh/MMT/agent/net_sync/scripts/lock_dns_firewall.ps1) | Đọc và hợp nhất bản sao DNS gốc theo `InterfaceGuid` (không ghi đè card cũ bằng `127.0.0.1`, cảnh báo nếu `-ForceBackup` lưu lại DNS loopback), ghi nguyên tử và xác minh xong trước khi đổi DNS hay Firewall; dừng khóa nếu người dùng từ chối bước tạo thư mục hoặc ghi backup bắt buộc (vẫn giữ `-WhatIf` ở chế độ mô phỏng). Mặc định dùng `-LocalUser` SDDL loại trừ `LocalSystem` vì luật Block của Windows Firewall luôn ưu tiên hơn Allow. |
+| [restore_dns_firewall.ps1](file:///c:/linhtinh/MMT/agent/net_sync/scripts/restore_dns_firewall.ps1) | Đọc, xác minh schema backup, khớp card theo `InterfaceGuid` (v1 khớp theo tên card) và lập danh sách thao tác trước khi xóa luật nhóm `OGK-DNS-Guard` hoặc ghi DNS; giữ nguyên DNS/Firewall/backup nếu file lỗi hoặc không có card khớp `-InterfaceAlias`. Chỉ đánh dấu card hoàn tất khi cả IPv4 và IPv6 được thực thi và xác minh thành công, giữ nguyên bản ghi gốc nếu bị từ chối/lỗi ngay cả khi truyền `-RemoveBackup`. |
+| [benchmark_m4.py](file:///c:/linhtinh/MMT/agent/net_sync/benchmark_m4.py) | Đo lường M4 với `N = 50` mẫu mặc định (hỗ trợ `--offline-mock`, `--samples`, `--upstream-host`, `--output-json`). Cả WSS (`sync_policy_now`, gồm cả bước gửi WSS có hủy future quá hạn) và Heartbeat (`send_heartbeat()` tức thời) đo cùng biên `server_publish_to_agent_applied_and_stored` với một đồng hồ monotonic và hạn chót thống nhất cho toàn bộ mẫu, chuẩn hóa lỗi thành `PolicyBenchmarkError`; báo cáo JSON/Markdown ghi rõ chế độ Heartbeat chưa bao gồm thời gian chờ chu kỳ 60 giây. |
+
 ### `mock_server_stub.py`
 
 Máy chủ HTTPS giả lập và công cụ sinh chứng chỉ phục vụ kiểm thử nội bộ được cài đặt tại [mock_server_stub.py](file:///c:/linhtinh/MMT/agent/net_sync/mock_server_stub.py).
@@ -77,15 +106,16 @@ Máy chủ HTTPS giả lập và công cụ sinh chứng chỉ phục vụ kiể
 | `TlsCertificateMaterial` | Lớp dữ liệu bất biến lưu `cert_path`, `key_path` và chuỗi hex `sha256_hex`. | - |
 | `MockSyncServer(host, port, hmac_secret, cert_material, work_dir)` | Máy chủ HTTPS TLS 1.2+ giả lập `/enroll`, `/auth/refresh`, `/commands/heartbeat`, `/policy` và `/events/batch`, hỗ trợ `issue_enroll_code()`, `set_policy()`, `queue_command()`, `expire_access_token()`, `revoke_device()` và `inject_events_failure()`. | `RuntimeError`, `ValueError`, `KeyError`, `OSError` |
 
-## Ví dụ tích hợp `SyncClient`, `LocalStore` và `DnsProxy`
+## Ví dụ tích hợp `SyncClient`, `WsListener`, `LocalStore` và `DnsProxy`
 
-Đoạn mã sau minh họa cách khởi tạo kho lưu trữ, nạp chính sách khởi động an toàn, gắn callback nạp nóng cho DNS Proxy và chạy vòng lặp đồng bộ nền.
+Đoạn mã sau minh họa cách khởi tạo kho lưu trữ, nạp chính sách khởi động an toàn, gắn callback nạp nóng cho DNS Proxy, chạy vòng lặp đồng bộ nền và kênh WebSocket nhận lệnh khẩn.
 
 ```python
 from pathlib import Path
 from agent.net_sync.dns_proxy import DnsProxy
 from agent.net_sync.local_store import LocalStore
 from agent.net_sync.sync_client import SyncClient, SyncClientConfig
+from agent.net_sync.ws_listener import WsListener, WsListenerConfig
 
 cfg = SyncClientConfig(
     base_url="https://127.0.0.1:8443",
@@ -93,6 +123,7 @@ cfg = SyncClientConfig(
     hmac_secret="thay-bang-khoa-tu-bien-moi-truong",
     ca_cert_path=Path("server.crt"),
 )
+ws_cfg = WsListenerConfig.from_sync_config(cfg)
 
 with LocalStore() as store:
     with SyncClient(cfg, store) as sync:
@@ -109,19 +140,29 @@ with LocalStore() as store:
             device_id=creds.device_id,
         )
         proxy.start()
-        try:
-            sync.set_policy_callback(proxy.update_policy)
-            sync.start()
-            # ... Agent hoạt động và tự đồng bộ chính sách/sự kiện theo chu kỳ ...
-        finally:
-            sync.stop()
-            proxy.stop()
+        with WsListener(ws_cfg, store, sync_client=sync, on_policy_updated=proxy.update_policy) as ws:
+            try:
+                sync.set_policy_callback(proxy.update_policy)
+                sync.start()
+                ws.start()
+                # ... Agent hoạt động, tự đồng bộ chính sách/sự kiện và nhận lệnh khẩn ...
+            finally:
+                ws.stop()
+                sync.stop()
+                proxy.stop()
 ```
+
+Lưu ý: nếu đăng ký cùng hàm `proxy.update_policy` cho cả `SyncClient` và `WsListener`, lệnh `sync_policy_now` sẽ nạp nóng chính sách hai lần liên tiếp nhưng vẫn an toàn (idempotent).
+Nếu muốn tránh nạp lại trùng, chỉ truyền `on_policy_updated` ở `SyncClient` và gọi callback mặc định khi `wipe_child_data` trong `on_command`.
 
 ## Lệnh kiểm thử nhanh
 
 ```powershell
+python -B -W error::ResourceWarning -m unittest tests.unit.test_ws_listener tests.unit.test_benchmark_m4 -v
 python -B -W error::ResourceWarning -m unittest tests.unit.test_sync_client -v
 python -B -m unittest discover -s tests/unit -v
+python -B -m unittest discover -s tests/integration -v
 python -B -m agent.net_sync.demo_dns_f2
+python -B -m agent.net_sync.benchmark_m4 --samples 50 --offline-mock
+$ProgressPreference = 'SilentlyContinue'; Import-Module Pester -RequiredVersion 3.4.0; Invoke-Pester -Script tests/unit/test_dns_firewall_scripts.Tests.ps1 -PassThru
 ```

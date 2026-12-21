@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import ipaddress
 import json
+import logging
 import os
 from pathlib import Path
 import queue
@@ -33,6 +34,8 @@ from agent.net_sync.dns_engine import (
 )
 from agent.shared.config import AgentConfig
 from agent.shared.contracts import EventRecord, PolicyPayload
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -188,12 +191,13 @@ class DnsProxy:
             raise RuntimeError("DNS proxy already started")
         attempts = 20 if self.port == 0 else 1
         for attempt in range(attempts):
-            udp = _UDPServer((self.host, self.port), _UDPHandler)
+            # Bind TCP trước khi port=0 để Windows tự bỏ qua các dải cổng TCP bị loại trừ (WinError 10013).
+            tcp = _TCPServer((self.host, self.port), _TCPHandler)
             try:
-                tcp = _TCPServer((self.host, udp.server_address[1]), _TCPHandler)
+                udp = _UDPServer((self.host, tcp.server_address[1]), _UDPHandler)
                 break
             except OSError:
-                udp.server_close()
+                tcp.server_close()
                 if attempt == attempts - 1:
                     raise
         self._udp, self._tcp = udp, tcp
@@ -318,7 +322,7 @@ class DnsProxy:
                 try:
                     self.on_decision(decision, policy)
                 except Exception:
-                    pass
+                    logger.exception("Lỗi khi gọi callback on_decision cho miền %r.", name)
             if self.on_event and self.device_id:
                 subject = get_sld(name, strict=True)
                 if not subject:
@@ -336,7 +340,7 @@ class DnsProxy:
                 try:
                     self.on_event(event)
                 except Exception:
-                    pass
+                    logger.exception("Lỗi khi gọi callback on_event cho miền %r.", subject)
 
     def _safe_search(self, query: DNSRecord, decision: DnsDecision, generation: int) -> DNSRecord:
         response = query.reply()
