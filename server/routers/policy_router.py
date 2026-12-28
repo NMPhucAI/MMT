@@ -7,11 +7,12 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from agent.shared.contracts import UrgentCommandType
+from agent.shared.contracts import PolicyPayload, SignedPolicyEnvelope, UrgentCommandType
 from server.database import get_db
 from server.models import ChildProfile, Device, ParentAccount, UserSession
 from server.schemas import PolicyUpdateIn
 from server.security import (
+    device_policy_key,
     get_authenticated_device,
     get_authorized_child_or_403,
     get_client_ip,
@@ -53,6 +54,14 @@ def get_device_policy(
         db.commit()
         signed = get_active_signed_policy_dict(db, device.child_id)
     assert signed is not None
+    if device.id.startswith("win-"):
+        secret = request.app.state.settings.policy_hmac_secret
+        payload = PolicyPayload(**signed["payload"])
+        if not SignedPolicyEnvelope(payload, signed["hmac_sha256"]).verify(secret):
+            raise HTTPException(status_code=500, detail="Chữ ký chính sách không hợp lệ.")
+        signed["hmac_sha256"] = SignedPolicyEnvelope.sign(
+            payload, device_policy_key(secret, device.id)
+        ).hmac_sha256
     return signed
 
 

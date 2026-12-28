@@ -1,5 +1,12 @@
 <div id="enroll-code-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
   <h2 class="text-base font-semibold text-slate-900">Ghép đôi máy tính mới</h2>
+  {% if family_package %}
+    <ol class="list-decimal pl-5 mt-3 space-y-2 text-sm text-slate-700">
+      <li><a href="/family/package" class="underline font-semibold text-teal-800">Tải bộ cài cho máy con</a> và chuyển tệp ZIP sang máy con qua USB.</li>
+      <li>Trên máy con, chọn <strong>Extract All</strong> để giải nén rồi mở <strong>OGK-Setup.exe</strong> cùng thư mục với OGK.crt.</li>
+      <li>Tạo mã bên dưới và nhập vào bộ cài trên máy con. Giữ ứng dụng phụ huynh mở trên cùng mạng.</li>
+    </ol>
+  {% endif %}
   <p class="text-xs text-slate-600 mt-1">
     Sinh mã một lần (8 ký tự, hiệu lực 10 phút) để cài đặt OGK-Agent trên máy của <strong>{{ child.display_name }}</strong>.
   </p>

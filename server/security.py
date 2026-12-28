@@ -496,3 +496,8 @@ def get_authorized_child_or_403(
             detail="Không có quyền truy cập hồ sơ trẻ này.",
         )
     return child
+
+
+def device_policy_key(secret: str, device_id: str) -> str:
+    """Scope policy verification to one enrolled Windows installation."""
+    return hmac.digest(secret.encode(), ("ogk-device-v1:" + device_id).encode(), "sha256").hex()

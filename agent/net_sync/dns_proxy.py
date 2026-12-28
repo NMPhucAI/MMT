@@ -191,13 +191,20 @@ class DnsProxy:
             raise RuntimeError("DNS proxy already started")
         attempts = 20 if self.port == 0 else 1
         for attempt in range(attempts):
-            # Bind TCP trước khi port=0 để Windows tự bỏ qua các dải cổng TCP bị loại trừ (WinError 10013).
-            tcp = _TCPServer((self.host, self.port), _TCPHandler)
+            # Windows may reserve different contiguous port ranges for TCP and UDP.
+            # Alternate which protocol picks the ephemeral port after a conflict.
+            first = None
             try:
-                udp = _UDPServer((self.host, tcp.server_address[1]), _UDPHandler)
+                if attempt % 2:
+                    first = udp = _UDPServer((self.host, 0), _UDPHandler)
+                    tcp = _TCPServer((self.host, udp.server_address[1]), _TCPHandler)
+                else:
+                    first = tcp = _TCPServer((self.host, self.port), _TCPHandler)
+                    udp = _UDPServer((self.host, tcp.server_address[1]), _UDPHandler)
                 break
             except OSError:
-                tcp.server_close()
+                if first is not None:
+                    first.server_close()
                 if attempt == attempts - 1:
                     raise
         self._udp, self._tcp = udp, tcp

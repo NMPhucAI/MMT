@@ -189,6 +189,7 @@ class DeviceEnrollIn(BaseModel):
 
     enroll_code: str
     device_fingerprint: str = Field(max_length=256)
+    individual_policy_key: bool = False
     hostname: str = Field(max_length=128)
 
     @field_validator("enroll_code", "device_fingerprint", "hostname")
@@ -205,6 +206,7 @@ class DeviceEnrollOut(BaseModel):
     access_token: str
     refresh_token: str
     token_expires_at: str
+    policy_key: str | None = None
 
 
 class TokenRefreshIn(BaseModel):

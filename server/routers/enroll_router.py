@@ -7,7 +7,7 @@ import secrets
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from server.database import get_db
@@ -21,6 +21,7 @@ from server.schemas import (
 )
 from server.security import (
     DeviceTokenManager,
+    device_policy_key,
     TotpManager,
     get_authenticated_device,
     get_authorized_child_or_403,
@@ -106,7 +107,7 @@ def create_enroll_code(
     )
 
 
-@router.post("/enroll", response_model=DeviceEnrollOut)
+@router.post("/enroll", response_model=DeviceEnrollOut, response_model_exclude_none=True)
 def enroll_device(
     body: DeviceEnrollIn,
     request: Request,
@@ -156,7 +157,7 @@ def enroll_device(
     )
     now_iso = utc_now_iso()
     device = Device(
-        id=f"dev-{secrets.token_hex(8)}",
+        id=("win-" if body.individual_policy_key else "dev-") + secrets.token_hex(8),
         child_id=enroll_row.child_id,
         parent_id=enroll_row.parent_id,
         hostname=body.hostname,
@@ -167,10 +168,16 @@ def enroll_device(
         enrolled_at=now_iso,
         last_seen_at=now_iso,
     )
-    enroll_row.used_at = now_iso
-    enroll_row.used_by_device_id = device.id
     db.add(device)
-    db.add(enroll_row)
+    db.flush()
+    claimed = db.execute(
+        update(EnrollCode)
+        .where(EnrollCode.code_hash == code_hash, EnrollCode.used_at.is_(None))
+        .values(used_at=now_iso, used_by_device_id=device.id)
+    )
+    if claimed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Mã ghép đôi đã được sử dụng.")
     record_audit_log(
         db,
         parent_id=device.parent_id,
@@ -182,6 +189,10 @@ def enroll_device(
     )
     db.commit()
     return DeviceEnrollOut(
+        policy_key=(
+            device_policy_key(settings.policy_hmac_secret, device.id)
+            if body.individual_policy_key else None
+        ),
         device_id=device.id,
         child_id=device.child_id,
         access_token=access_token,

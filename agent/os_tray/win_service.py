@@ -640,6 +640,7 @@ class OgkAgentOrchestrator:
         self._config = config or AgentConfig.from_env()
         self._device_id = device_id.strip() or "dev-local"
         self._clock: ClockProvider = clock or SystemClockProvider()
+        self._use_tray_activity = not self._config.dev_mode and activity_probe is None
         self._probe: ActivityProbe = activity_probe or WindowsActivityProbe()
         self._locker: ScreenLocker = locker or WindowsScreenLocker(
             dev_mode=self._config.dev_mode,
@@ -667,7 +668,7 @@ class OgkAgentOrchestrator:
             device_id=self._device_id,
             config=self._config,
             clock=self._clock,
-            activity_probe=self._probe,
+            activity_probe=self,
             locker=self._locker,
             on_event=self.store.enqueue_event,
             state_store=self.store,
@@ -928,13 +929,16 @@ class OgkAgentOrchestrator:
             self.last_watchdog_status = status
             return status
 
+    def sample(self):
+        return self.ipc.sample() if self._use_tray_activity else self._probe.sample()
+
     def evaluate_anti_stealth_watchdog(self) -> WatchdogStatus:
         """Kiểm tra bắt buộc theo F5 & NT1: nếu phiên trẻ đang mở mà không có biểu tượng Tray UI thì dừng cưỡng chế."""
         now_mono = self._clock.monotonic()
-        activity = self._probe.sample()
+        activity = self.sample()
 
         # Khi máy đang khóa màn hình (chưa có phiên trẻ tương tác) -> chưa kích hoạt báo lỗi mất icon
-        if activity.session_locked:
+        if activity.session_locked and not self._use_tray_activity:
             return WatchdogStatus(
                 tray_healthy=self.ipc.is_tray_healthy(
                     timeout_sec=self._tray_heartbeat_timeout_sec,
@@ -962,6 +966,8 @@ class OgkAgentOrchestrator:
                 return self.last_watchdog_status
 
         # Cho phép khoảng chờ khởi động ban đầu để Tray UI kịp kết nối
+        if self._use_tray_activity and not self._strict_stop_on_missing_tray:
+            return self._activate_anti_stealth_guard("Chờ giao diện trẻ em đăng nhập.")
         if (now_mono - self._started_mono) < self._tray_startup_grace_sec:
             return WatchdogStatus(
                 tray_healthy=False,
@@ -1010,6 +1016,7 @@ if _HAS_PYWIN32:
         """Windows Service chạy dưới `LocalSystem` (Session 0), khôi phục tự động bằng SCM Recovery."""
 
         _svc_name_ = SERVICE_NAME
+        family_install = False
         _svc_display_name_ = SERVICE_DISPLAY_NAME
         _svc_description_ = (
             "OGK Child Companion Service — Quản lý thời gian, tiến trình SHA-256 và lọc DNS minh bạch (NT1-NT6)."
@@ -1033,8 +1040,9 @@ if _HAS_PYWIN32:
                 (self._svc_name_, "OGKAgent started transparently (NT1-NT6)."),
             )
             orch, sync_client = build_live_orchestrator_from_env(
-                enable_dns=True,
+                enable_dns=not self.family_install,
                 service_mode=True,
+                **({"strict_stop_on_missing_tray": False} if self.family_install else {}),
             )
             self._orchestrator = orch
             logger.info(

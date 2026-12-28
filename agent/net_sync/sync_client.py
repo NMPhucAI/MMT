@@ -413,6 +413,7 @@ class EnrollResult:
     """
 
     credentials: DeviceCredentials
+    policy_key: str | None = None
 
 
 @dataclass(frozen=True)
@@ -722,6 +723,8 @@ class SyncClient:
         enroll_code: str,
         raw_fingerprint: str,
         hostname: str | None = None,
+        *,
+        individual_policy_key: bool = False,
     ) -> EnrollResult:
         """Ghép đôi thiết bị với OGK-Server bằng mã 8 ký tự và lưu token đã mã hóa.
 
@@ -762,6 +765,7 @@ class SyncClient:
                 "enroll_code": cleaned_code,
                 "device_fingerprint": fp_hash,
                 "hostname": resolved_hostname,
+                **({"individual_policy_key": True} if individual_policy_key else {}),
             },
         )
 
@@ -810,7 +814,7 @@ class SyncClient:
                 f"Dữ liệu chứng chỉ từ /enroll không hợp lệ: {exc}"
             ) from exc
 
-        return EnrollResult(credentials=saved)
+        return EnrollResult(credentials=saved, policy_key=data.get("policy_key"))
 
     def refresh_tokens(self) -> DeviceCredentials:
         """Làm mới cặp `access_token` và `refresh_token` bằng endpoint cấu hình.

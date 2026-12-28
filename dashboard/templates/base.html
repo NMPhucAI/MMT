@@ -5,9 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}OGK — Đồng hành cùng con trên máy tính{% endblock %}</title>
   <!-- Mobile-first responsive UI (Yêu cầu mục 4.2 & 8: Dùng tốt trên trình duyệt điện thoại) -->
+  {% if family_assets %}
+  <link rel="stylesheet" href="/static/vendor/style.css" />
+  <script src="/static/vendor/htmx.min.js"></script>
+  <script src="/static/vendor/chart.umd.js"></script>
+  {% else %}
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {% endif %}
   <link rel="stylesheet" href="/static/css/custom.css" />
   {% block head_extra %}{% endblock %}
 </head>

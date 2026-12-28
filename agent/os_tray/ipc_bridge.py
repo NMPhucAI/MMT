@@ -40,7 +40,7 @@ import uuid
 import httpx
 
 from agent.os_tray.app_controller import AppBlockNotice, sanitize_process_subject
-from agent.os_tray.time_enforcer import TimeEnforcer, TimeNotice
+from agent.os_tray.time_enforcer import ActivitySnapshot, TimeEnforcer, TimeNotice, WindowsActivityProbe
 from agent.shared.config import AgentConfig
 from agent.shared.contracts import (
     ChildFeedbackRequest,
@@ -237,6 +237,8 @@ class _IpcRequestHandler(BaseHTTPRequestHandler):
             pid = int(body.get("pid", 0)) if isinstance(body.get("pid", 0), int) else 0
             session_id = body.get("session_id")
             result = self.server.bridge.record_tray_heartbeat(
+                session_locked=body.get("session_locked", True) is not False,
+                idle_seconds=body.get("idle_seconds", 0),
                 tray_visible=tray_visible,
                 pid=pid,
                 session_id=session_id if isinstance(session_id, int) else None,
@@ -368,6 +370,7 @@ class IpcBridgeServer:
         self._tray_visible: bool = False
         self._tray_pid: int = 0
         self._tray_session_id: int | None = None
+        self._activity = ActivitySnapshot(session_locked=True, idle_seconds=0)
 
         self._httpd: _IpcThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
@@ -602,6 +605,8 @@ class IpcBridgeServer:
         tray_visible: bool,
         pid: int = 0,
         session_id: int | None = None,
+        session_locked: bool = True,
+        idle_seconds: float = 0,
     ) -> dict[str, Any]:
         """Ghi nhận nhịp tim hiển thị của Tray UI để Watchdog F5 giám sát."""
         with self._lock:
@@ -609,6 +614,8 @@ class IpcBridgeServer:
             self._tray_visible = bool(tray_visible)
             self._tray_pid = pid
             self._tray_session_id = session_id
+            idle = idle_seconds if isinstance(idle_seconds, (float, int)) else 0
+            self._activity = ActivitySnapshot(session_locked, min(86400, max(0, idle)), session_id)
 
         if not tray_visible and self._on_tray_unavailable is not None:
             self._on_tray_unavailable("Tray UI báo không thể hiển thị biểu tượng khay hệ thống (NT1/F5).")
@@ -618,6 +625,11 @@ class IpcBridgeServer:
             "tray_visible": bool(tray_visible),
             "server_utc_iso": _utc_now_iso(),
         }
+
+    def sample(self) -> ActivitySnapshot:
+        """Session 0 cannot read the child's input desktop or idle time."""
+        with self._lock:
+            return self._activity
 
     def is_tray_healthy(
         self,
@@ -998,10 +1010,13 @@ class IpcBridgeClient:
         pid: int = 0,
         session_id: int | None = None,
     ) -> dict[str, Any]:
+        activity = WindowsActivityProbe().sample()
         resp = self._request(
             "POST",
             "/ipc/tray-heartbeat",
-            json={"tray_visible": tray_visible, "pid": pid, "session_id": session_id},
+            json={"tray_visible": tray_visible, "pid": pid,
+                  "session_id": session_id if session_id is not None else activity.session_id,
+                  "session_locked": activity.session_locked, "idle_seconds": activity.idle_seconds},
         )
         resp.raise_for_status()
         return resp.json()

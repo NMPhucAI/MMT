@@ -22,6 +22,12 @@ env/
 *.crt
 .env
 local_runtime/
+/build/
+/dist/
+/OGK-Demo.spec
+/OGK-Parent.spec
+/OGK-Agent.spec
+/build-*.log
 
 # OS / IDE artifacts
 .DS_Store

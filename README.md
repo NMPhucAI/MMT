@@ -4,6 +4,89 @@
 
 ---
 
+## Dùng trong gia đình trên Windows 10/11 64-bit
+
+Chỉ cần chuyển **OGK-Parent.exe** trong thư mục `dist` sang máy phụ huynh.
+Bộ cài cho máy con và thư viện giao diện web đã nằm trong tệp này.
+Không cài trên máy dùng chung nhiều trẻ vì một máy chỉ ghép với một hồ sơ.
+
+### Máy phụ huynh
+
+Nếu máy con là Azure VM, hãy làm theo [hướng dẫn kết nối Azure bằng Tailscale](#azure-vm) thay cho bước chọn Wi-Fi.
+
+1. Kết nối cả hai máy vào cùng mạng riêng và mở **OGK-Parent.exe**.
+   Chọn địa chỉ mạng của máy phụ huynh rồi bấm **Bắt đầu**.
+   Nếu Windows hỏi quyền, chỉ cho phép trên mạng riêng.
+2. Đăng ký tài khoản trong trình duyệt, thêm hồ sơ trẻ rồi mở hồ sơ đó.
+3. Trong mục **Ghép đôi máy tính mới**, chọn **Tải bộ cài cho máy con**.
+   Chuyển nguyên tệp `OGK-Con.zip` sang máy con qua USB.
+4. Khi máy con yêu cầu mã, xác nhận đồng ý rồi chọn **Tạo mã ghép đôi 8 ký tự**.
+   Mã dùng một lần trong 10 phút.
+   Mã xem thông tin của trẻ là mã khác.
+
+### Azure VM
+
+1. Cài [Tailscale cho Windows](https://tailscale.com/download/windows) trên máy phụ huynh và Azure VM, rồi đăng nhập vào cùng mạng Tailscale.
+2. Trên VM, nhấp chuột phải vào biểu tượng Tailscale, chọn **Preferences** rồi bật **Run unattended** để duy trì kết nối khi đổi tài khoản Windows.
+3. Mở lại **OGK-Parent.exe** trên máy thật, chọn **Tailscale - 100.x.x.x** của máy thật rồi bấm **Bắt đầu**.
+4. Trong PowerShell trên VM, chạy `Test-NetConnection 100.x.x.x -Port 8443`, thay địa chỉ bằng IP Tailscale của máy phụ huynh.
+   Khi thấy `TcpTestSucceeded : True`, tải lại gói từ trang hồ sơ, chuyển sang VM và làm theo hướng dẫn máy con.
+   Gói tải khi chọn Wi-Fi vẫn trỏ về IP Wi-Fi cũ.
+5. Nếu kết nối thất bại, kiểm tra cả hai máy đang trực tuyến trong Tailscale và Windows Firewall trên máy phụ huynh cho phép TCP 8443 từ IP Tailscale của VM.
+   Không mở cổng này ra Internet hoặc thêm luật inbound cho nó trên Azure VM.
+
+### Máy con
+
+1. Chuẩn bị tài khoản Windows tiêu chuẩn cho con và một tài khoản quản trị riêng của phụ huynh.
+2. Chọn **Extract All** để giải nén `OGK-Con.zip`.
+   Giữ `OGK.crt` cạnh `OGK-Setup.exe` và chỉ mở tệp EXE từ máy phụ huynh của mình.
+   Không cần cài chứng chỉ vào Windows.
+3. Xác nhận quyền quản trị, nhập mã ghép đôi rồi chọn **Ghép đôi và cài đặt**.
+4. Đăng xuất rồi đăng nhập tài khoản tiêu chuẩn của con.
+   Kiểm tra cửa sổ OGK và biểu tượng dưới khay hệ thống.
+   Thử đổi hạn mức trên máy phụ huynh rồi kiểm tra máy con sau một đến hai phút.
+
+### Vận hành và gỡ cài đặt
+
+- Mở lại **OGK-Parent.exe** sau khi khởi động lại máy phụ huynh.
+  Giữ cửa sổ này mở để máy con đồng bộ.
+  Dữ liệu và khóa được lưu tại `%LOCALAPPDATA%\OGK-Parent` của tài khoản Windows hiện tại.
+  Giữ riêng thư mục này và sao lưu khi đã đóng ứng dụng.
+- Dùng cùng địa chỉ IP mỗi lần mở máy chủ.
+  Nên đặt trước IP cho máy phụ huynh trên bộ định tuyến.
+  Nếu kết nối thất bại, kiểm tra mạng riêng, cổng TCP 8443 và chế độ cách ly thiết bị Wi-Fi.
+  Không chuyển tiếp cổng ra Internet.
+- Dịch vụ Windows của máy con tự khởi động và giao diện tự mở khi tài khoản tiêu chuẩn đăng nhập.
+  Bản gia đình áp dụng giới hạn thời gian và ứng dụng, chưa bật lọc DNS, SafeSearch hoặc chặn DoH.
+  Khi mất kết nối, máy con có thể tiếp tục dùng chính sách đã lưu.
+- Để gỡ, đăng xuất tài khoản con hoàn toàn, vào tài khoản quản trị và chạy lại **OGK-Setup.exe**.
+  Xác nhận gỡ và thu hồi thiết bị trên bảng phụ huynh.
+  Nếu cài lại, hãy tạo mã mới.
+- Để đóng gói từ mã nguồn, dùng máy Windows x64 có Python 3.11, Node.js, npm và .NET Framework 4.8.
+  Chạy `build-family.cmd` rồi lấy `dist\OGK-Parent.exe`.
+
+## Dùng thử trên Windows 10/11 64-bit
+
+Nếu bạn nhận được **OGK-Demo.exe**, hãy nhấp đúp vào tệp đó.
+Bạn không cần cài Python, mở PowerShell hay cấp quyền quản trị.
+
+1. Chọn **Mở bảng phụ huynh trong trình duyệt**.
+   Dùng hai nút **Sao chép** để điền lần lượt email và mật khẩu mẫu, rồi đăng nhập.
+   Giữ cửa sổ OGK mở trong khi sử dụng và kết nối Internet để tải giao diện web và biểu đồ.
+2. Chọn **Mở giao diện trẻ em** để xem đồng hồ và các thông báo mẫu.
+3. Bấm **X** trên từng cửa sổ để thoát và đóng thẻ trình duyệt.
+   Khi đóng cửa sổ chính, dữ liệu phụ huynh của lần dùng thử sẽ bị xóa.
+
+Hai giao diện chạy độc lập nên thay đổi trên bảng phụ huynh sẽ không áp dụng sang cửa sổ trẻ em.
+Bản thử không cài dịch vụ quản lý máy, không đổi DNS và không khóa màn hình thật.
+Chỉ dùng dữ liệu giả và tài khoản mẫu.
+
+### Tạo tệp để gửi cho người khác
+
+Trên máy Windows có Python 3.11 x64 và Internet, chạy `build-demo.cmd` tại thư mục dự án.
+Khi đóng gói xong, chỉ cần gửi tệp `dist\OGK-Demo.exe`.
+Nếu đã cài đủ thư viện trong môi trường ảo, có thể mở trực tiếp bằng `.\.venv\Scripts\python.exe ogk_demo.py`.
+
 ## 1. Cấu trúc Thư mục Dự án (Chuẩn Mục 8 Đặc tả)
 - `/agent` — Mã nguồn `OGK-Agent` trên Windows 10/11 (x64):
   - `/agent/shared` — Hợp đồng dữ liệu dùng chung (`contracts.py`), cấu hình (`config.py`) và chính sách mẫu (`mock_policy.json`).

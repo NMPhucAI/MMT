@@ -183,6 +183,11 @@ def _run_commands(
         lambda cmd: subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=20)
     )
     for cmd in commands:
+        if runner is None and cmd[0] == "icacls":
+            # Built-in account names vary with the Windows display language.
+            cmd = [arg.replace("SYSTEM:", "*S-1-5-18:")
+                      .replace("Administrators:", "*S-1-5-32-544:")
+                      .replace("Users:", "*S-1-5-32-545:") for arg in cmd]
         res = exec_fn(cmd)
         if res.returncode != 0:
             err = (res.stderr or res.stdout or "").strip()
