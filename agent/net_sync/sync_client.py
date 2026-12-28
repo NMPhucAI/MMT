@@ -1125,9 +1125,15 @@ class SyncClient:
         self._store.set_sync_state("last_heartbeat_utc", server_utc_iso)
         self._store.set_sync_state("last_clock_drift_sec", f"{measured_drift:.3f}")
 
+        fetched_policy_in_heartbeat = False
+        fetched_policy_version: int | None = None
         if latest_policy_version > policy_version or policy_version == 0:
-            self.fetch_and_apply_policy(synced_at_iso=server_utc_iso)
+            sync_res = self.fetch_and_apply_policy(synced_at_iso=server_utc_iso)
             policy_updated = True
+            fetched_policy_in_heartbeat = True
+            fetched_ver = getattr(getattr(sync_res, "policy", None), "policy_version", None)
+            if isinstance(fetched_ver, int) and not isinstance(fetched_ver, bool):
+                fetched_policy_version = fetched_ver
         else:
             self._store.touch_policy_sync(server_utc_iso)
             policy_updated = False
@@ -1147,13 +1153,32 @@ class SyncClient:
                     wipe_policy=True,
                     wipe_credentials=False,
                 )
+                fetched_policy_in_heartbeat = False
+                fetched_policy_version = None
                 with self._lock:
                     policy_cb = self._on_policy_updated
                 if policy_cb is not None:
                     policy_cb(load_default_policy_6_11())
             elif cmd_type == UrgentCommandType.SYNC_POLICY_NOW.value:
-                self.fetch_and_apply_policy(synced_at_iso=server_utc_iso)
-                policy_updated = True
+                params = cmd.get("params")
+                raw_target_ver = params.get("policy_version") if isinstance(params, dict) else None
+                target_ver = (
+                    raw_target_ver
+                    if isinstance(raw_target_ver, int) and not isinstance(raw_target_ver, bool)
+                    else None
+                )
+                needs_newer_version = (
+                    target_ver is not None
+                    and fetched_policy_version is not None
+                    and target_ver > fetched_policy_version
+                )
+                if not fetched_policy_in_heartbeat or needs_newer_version:
+                    sync_res = self.fetch_and_apply_policy(synced_at_iso=server_utc_iso)
+                    policy_updated = True
+                    fetched_policy_in_heartbeat = True
+                    fetched_ver = getattr(getattr(sync_res, "policy", None), "policy_version", None)
+                    if isinstance(fetched_ver, int) and not isinstance(fetched_ver, bool):
+                        fetched_policy_version = fetched_ver
 
             with self._lock:
                 cmd_cb = self._on_command

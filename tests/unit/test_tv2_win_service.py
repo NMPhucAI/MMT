@@ -265,6 +265,140 @@ class TestTv2OrchestratorAndWatchdog(unittest.TestCase):
                 orch.handle_policy_update(pol_v2)
                 self.assertEqual(orch.time_enforcer.get_status().policy_version, 2)
 
+    def test_06_shared_service_factory_reports_offline_reasons_and_resolves_service_config(self) -> None:
+        import os
+        from unittest.mock import patch
+
+        from agent.net_sync.mock_server_stub import generate_self_signed_cert
+        from agent.os_tray.win_service import (
+            OgkWindowsService,
+            _HAS_PYWIN32,
+            build_live_orchestrator_from_env,
+            resolve_tls_pin_and_cert,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir = root / "data"
+            data_dir.mkdir(parents=True, exist_ok=True)
+
+            # 1) Thiếu HMAC secret và mã ghim TLS -> ghi rõ chế độ ngoại tuyến và tên biến còn thiếu
+            env_missing = {
+                "OGK_DEV_MODE": "0",
+                "PROGRAMDATA": str(root / "progdata"),
+                "OGK_SERVER_BASE_URL": "https://127.0.0.1:8443",
+                "OGK_POLICY_HMAC_SECRET": "",
+                "OGK_PINNED_CERT_SHA256": "",
+                "OGK_CA_CERT_PATH": "",
+                "OGK_TLS_CERT_PATH": "",
+            }
+            with patch.dict(os.environ, env_missing, clear=False):
+                orch, sync_client = build_live_orchestrator_from_env(
+                    enable_dns=False,
+                    project_root=root,
+                    service_mode=True,
+                    ipc_port=0,
+                    process_backend=_EmptyProcessBackend(),
+                )
+                try:
+                    self.assertIsNone(sync_client)
+                    self.assertIsNone(orch.sync_client)
+                    self.assertIsNone(orch._live_bridge)
+                    self.assertEqual(orch.sync_mode, "offline")
+                    self.assertIn("OGK_POLICY_HMAC_SECRET", orch.sync_status_reason)
+                    self.assertIn("OGK_PINNED_CERT_SHA256", orch.sync_status_reason)
+                    # service_mode=True + OGK_DEV_MODE=0 giữ nguyên F5 nghiêm ngặt
+                    self.assertTrue(orch._strict_stop_on_missing_tray)
+                finally:
+                    orch.stop()
+
+            # 2) Đủ cấu hình (dùng đường dẫn tương đối + OGK_CA_CERT_PATH như dưới LocalSystem có CWD khác repo)
+            # nhưng chưa ghép đôi -> ghi rõ trạng thái chưa ghép đôi và chạy ngoại tuyến an toàn
+            cert_dir = root / "server" / ".certs"
+            cert = generate_self_signed_cert(cert_dir)
+            env_unenrolled = {
+                "OGK_DEV_MODE": "1",
+                "OGK_DATA_DIR": str(data_dir),
+                "OGK_SERVER_BASE_URL": "https://127.0.0.1:8443",
+                "OGK_POLICY_HMAC_SECRET": "unit-test-hmac-secret",
+                "OGK_PINNED_CERT_SHA256": cert.sha256_hex,
+                "OGK_CA_CERT_PATH": "server/.certs/server.crt",
+                "OGK_TLS_CERT_PATH": "",
+            }
+            with patch.dict(os.environ, env_unenrolled, clear=False):
+                cfg_check = _dev_config(data_dir)
+                pins, resolved_cert = resolve_tls_pin_and_cert(cfg_check, project_root=root)
+                self.assertEqual(pins, (cert.sha256_hex,))
+                self.assertEqual(resolved_cert, cert.cert_path.resolve())
+
+                orch, sync_client = build_live_orchestrator_from_env(
+                    enable_dns=False,
+                    project_root=root,
+                    service_mode=True,
+                    ipc_port=0,
+                    process_backend=_EmptyProcessBackend(),
+                )
+                try:
+                    self.assertIsNone(sync_client)
+                    self.assertEqual(orch.sync_mode, "offline")
+                    self.assertIn("chưa ghép đôi", orch.sync_status_reason.lower())
+                    self.assertFalse(orch._strict_stop_on_missing_tray)
+                finally:
+                    orch.stop()
+
+            # 3) Đường chạy OgkWindowsService.SvcDoRun() dùng chung build_live_orchestrator_from_env(enable_dns=True, service_mode=True)
+            if _HAS_PYWIN32:
+                class _FakeSyncClient:
+                    def __init__(self) -> None:
+                        self.closed = False
+
+                    def close(self) -> None:
+                        self.closed = True
+
+                class _FakeOrch:
+                    def __init__(self) -> None:
+                        self.sync_mode = "online"
+                        self.sync_status_reason = "mock online"
+                        self._device_id = "dev-svc-01"
+                        self._strict_stop_on_missing_tray = True
+                        self.started = False
+                        self.stopped = False
+
+                    def start(self, *, run_background_loop: bool = True) -> None:
+                        self.started = True
+
+                    def wait_until_stopped(self, timeout: float | None = None) -> bool:
+                        return True
+
+                    def stop(self) -> None:
+                        self.stopped = True
+
+                fake_orch = _FakeOrch()
+                fake_sync = _FakeSyncClient()
+                captured_kwargs: dict[str, object] = {}
+
+                def _fake_builder(**kwargs: object) -> tuple[object, object]:
+                    captured_kwargs.update(kwargs)
+                    return fake_orch, fake_sync
+
+                svc = object.__new__(OgkWindowsService)
+                svc._svc_name_ = SERVICE_NAME
+                svc._stop_handle = object()
+                svc._orchestrator = None
+
+                with (
+                    patch("agent.os_tray.win_service.servicemanager.LogMsg"),
+                    patch("agent.os_tray.win_service.servicemanager.LogInfoMsg"),
+                    patch("agent.os_tray.win_service.win32event.WaitForSingleObject", return_value=258),
+                    patch("agent.os_tray.win_service.build_live_orchestrator_from_env", side_effect=_fake_builder),
+                ):
+                    svc.SvcDoRun()
+
+                self.assertEqual(captured_kwargs, {"enable_dns": True, "service_mode": True})
+                self.assertTrue(fake_orch.started)
+                self.assertTrue(fake_orch.stopped)
+                self.assertTrue(fake_sync.closed)
+
 
 if __name__ == "__main__":
     unittest.main()
