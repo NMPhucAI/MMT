@@ -16,56 +16,207 @@
 
 ---
 
-## 2. Hướng dẫn Cài đặt trên Máy Windows 10/11 Sạch trong Dưới 15 Phút (Nghiệm thu)
+## 2. Hướng dẫn Cài đặt & Chạy thử Nhanh trên 1 Máy (`OGK_DEV_MODE=1`)
 
-### Bước 1 — Cài đặt Python 3.11+ (x64) *(~2 phút)*
-1. Tải và cài đặt **Python 3.11+ (64-bit)** từ `python.org` (bắt buộc tích **Add python.exe to PATH**).
-2. Kiểm tra trong PowerShell: `python --version`
+> Dùng để kiểm thử đầy đủ cả 3 phân hệ (Server + Agent + Giao diện 2.5D) ngay trên máy cá nhân mà **không** chiếm cổng DNS `53` thật và **không** khóa màn hình thật.
 
-### Bước 2 — Tải mã nguồn & Cài đặt Môi trường ảo `.venv` *(~3 phút)*
+### Bước 1 — Cài đặt công cụ nền
+1. Cài **Python 3.11+ (64-bit)** từ https://www.python.org/downloads/ *(bắt buộc tích **Add python.exe to PATH**)*.
+2. Cài **Git** từ https://git-scm.com/download/win.
+
+### Bước 2 — Tải mã nguồn & Cài thư viện
 ```powershell
 git clone https://github.com/NMPhucAI/MMT.git
 cd MMT
 
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r server/requirements.txt -r agent/requirements.txt
+.\.venv\Scripts\pip.exe install -r server/requirements.txt -r agent/requirements.txt
 ```
 
-### Bước 3 — Xác minh Bộ Kiểm thử Tự động (Unit + Integration + Privacy Audit) *(~1 phút)*
+### Bước 3 — Tạo tệp cấu hình `.env` & Khởi tạo dữ liệu mẫu
 ```powershell
-# Chạy toàn bộ Unit Tests của cả 3 nhánh (kèm bắt lỗi rò rỉ tài nguyên)
-.\.venv\Scripts\python.exe -W error::ResourceWarning -m unittest discover -s tests/unit -v
+# Sinh .env hợp lệ (khóa AES-256-GCM 32 byte, JWT secret và HMAC secret ngẫu nhiên)
+if (!(Test-Path .env)) {
+  @'
+import base64, os, secrets
+from pathlib import Path
+text = Path(".env.example").read_text(encoding="utf-8")
+repl = {
+    "OGK_AES_GCM_KEY_B64": base64.b64encode(os.urandom(32)).decode(),
+    "OGK_JWT_SECRET": secrets.token_urlsafe(32),
+    "OGK_POLICY_HMAC_SECRET": secrets.token_urlsafe(32),
+}
+lines = []
+for line in text.splitlines():
+    key = line.split("=", 1)[0].strip()
+    lines.append(f"{key}={repl[key]}" if key in repl else line)
+Path(".env").write_text("\n".join(lines) + "\n", encoding="utf-8")
+print("Da tao .env thanh cong.")
+'@ | .\.venv\Scripts\python.exe -
+}
 
-# Chạy các kịch bản Tích hợp đầu–cuối (IT-02, IT-04)
-.\.venv\Scripts\python.exe -W error::ResourceWarning -m unittest discover -s tests/integration -v
+# Tạo dữ liệu mẫu (1 phụ huynh, 2 trẻ, 3 thiết bị, sự kiện mẫu)
+.\.venv\Scripts\python.exe -m server.seed_demo
 ```
 
-### Bước 4 — Chạy Chế độ Phát triển An toàn trên Laptop (`OGK_DEV_MODE=1`) *(~2 phút)*
-Mặc định `OGK_DEV_MODE=1` không chiếm cổng DNS `53` thật và không khóa màn hình thật của máy phát triển:
-- **Xem trực quan toàn bộ Tray UI Minh bạch (3 tab NT1–NT6 + Popup chặn + 20-20-20 + Gỡ cài đặt F4):**
+### Bước 4 — Mở hệ thống (3 cửa sổ PowerShell + 1 trình duyệt)
+- **Cửa sổ 1 — OGK-Server (HTTPS/WSS cổng `8443`):**
   ```powershell
-  .\.venv\Scripts\python.exe -m agent.os_tray.tray_app --demo
+  cd MMT
+  $env:OGK_DEV_MODE = "1"
+  .\.venv\Scripts\python.exe -m server.app
   ```
-- **Hoặc chạy tách 2 tiến trình (Service Console + Tray UI kết nối qua IPC `127.0.0.1:17890`):**
+- **Trình duyệt — Web Phụ huynh:** truy cập `https://127.0.0.1:8443` *(chấp nhận chứng chỉ tự ký)*, đăng nhập `phuhuynh.demo@ogk.local` / `DongHanhCungCon#2026`, vào hồ sơ **Bé Bình** → tích đồng ý → bấm **Tạo mã ghép đôi** (lấy mã 8 ký tự cho lần chạy đầu).
+- **Cửa sổ 2 — Lõi OGK-Agent (IPC `17890` + DNS Proxy `8000` + WSS/Heartbeat):**
   ```powershell
-  # Cửa sổ PowerShell 1 (Service + DNS Proxy TV1)
-  .\.venv\Scripts\python.exe -m agent.os_tray.win_service --console --with-dns
-
-  # Cửa sổ PowerShell 2 (Tray UI minh bạch phía User)
+  cd MMT
+  $env:OGK_DEV_MODE = "1"
+  # Lần đầu ghép đôi: thêm --enroll-code <MA_8_KY_TU> (các lần sau bỏ cờ này)
+  .\.venv\Scripts\python.exe -m agent.os_tray.win_service --console --with-dns --enroll-code <MA_8_KY_TU>
+  ```
+- **Cửa sổ 3 — App OGK Đồng hành 2.5D của trẻ:**
+  ```powershell
+  cd MMT
+  $env:OGK_DEV_MODE = "1"
   .\.venv\Scripts\python.exe -m agent.os_tray.tray_app --show
   ```
-- **Chạy thực nghiệm tự động lấy số liệu M4 (30 mẫu), M5, M6:**
-  ```powershell
-  .\.venv\Scripts\python.exe -m agent.os_tray.run_tv2_experiments --samples 30
-  ```
 
-### Bước 5 — Triển khai Thật Windows Service (`LocalSystem`) trên Máy ảo Windows Sạch *(~5 phút)*
-Thực hiện theo hướng dẫn chi tiết từng lệnh trong [agent/os_tray/INSTALL_SERVICE.md](agent/os_tray/INSTALL_SERVICE.md):
-1. Tạo tài khoản **Standard User** cho trẻ (`BeBinh`, không thuộc `Administrators`).
-2. Đặt `OGK_DEV_MODE=0`, khóa ACL `C:\ProgramData\OGK` chỉ `SYSTEM` & `Administrators` được ghi (`icacls`).
-3. Cài đặt dịch vụ `OGKAgent` (`python -m agent.os_tray.win_service --startup auto install`), bật **SCM Service Recovery** (`sc.exe failure OGKAgent ... restart/5000`), đăng ký tác vụ tự chạy `OGKTrayUI` khi đăng nhập và khởi chạy dịch vụ.
+### Bước 5 — Chạy bộ Kiểm thử Tự động (Unit + Integration + Privacy Audit)
+```powershell
+# Chạy toàn bộ bộ kiểm thử của cả 3 thành viên (139 test)
+.\.venv\Scripts\python.exe -m pytest -q
 
-### Tài khoản Demo (Mục 8)
+# Kiểm toán tĩnh đảm bảo 0 API cấm (NT1–NT6) & kiểm tra rò rỉ tài nguyên
+.\.venv\Scripts\python.exe -W error::ResourceWarning -m pytest tests/unit/test_tv2_privacy_audit.py tests/unit/test_tv2_win_service.py tests/integration/test_tv2_integration_it02_it04.py -v
+```
+
+---
+
+## 3. Hướng dẫn Cài đặt & Chạy Thật trên Máy ảo Windows 10/11 (`OGK_DEV_MODE=0`)
+
+> Dùng để nghiệm thu thực tế: **Máy thật (Host)** chạy `OGK-Server` + Web Phụ huynh, **Máy ảo Windows 10/11 x64 (Guest)** chạy dịch vụ `OGKAgent` (`LocalSystem`), chặn web/DNS cổng `53` thật (kể cả Tab Ẩn danh), chặn `.exe` qua SHA-256, khóa màn hình thật và phân tách tài khoản trẻ `Standard User`.
+> Khuyến nghị đặt mạng máy ảo ở chế độ **Bridged Adapter** để Máy thật và Máy ảo thấy nhau trong cùng mạng LAN.
+
+### Phần A — Chuẩn bị trên Máy thật (Host — chạy Server & Web Phụ huynh)
+Mở PowerShell (**Run as Administrator**) tại thư mục repo trên Máy thật:
+```powershell
+# 1. Xem địa chỉ IPv4 LAN của Máy thật (ví dụ 192.168.1.15)
+ipconfig
+
+# 2. Tạo chứng chỉ TLS có gắn IP Máy thật (thay <IP_HOST> bằng IPv4 vừa xem)
+.\.venv\Scripts\python.exe -m server.tls_cert --output-dir server\.certs --san-ip 127.0.0.1 --san-ip <IP_HOST> --san-dns localhost
+# -> Ghi lại dòng "SHA-256 DER Pin" (64 ký tự hex) in ra màn hình.
+# -> Chép file server\.certs\server.crt sang Máy ảo (qua Shared Folder / copy-paste).
+
+# 3. Xem giá trị OGK_POLICY_HMAC_SECRET trong tệp .env của Máy thật để dùng ở Phần B
+Select-String -Path .env -Pattern "^OGK_POLICY_HMAC_SECRET="
+
+# 4. Mở cổng 8443 trên Firewall Máy thật để Máy ảo kết nối được
+New-NetFirewallRule -DisplayName "OGK-Server-8443" -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow
+
+# 5. Khởi chạy OGK-Server lắng nghe trên toàn mạng LAN
+$env:OGK_HOST = "0.0.0.0"
+$env:OGK_PORT = "8443"
+.\.venv\Scripts\python.exe -m server.app
+```
+Mở trình duyệt trên Máy thật tại `https://<IP_HOST>:8443`, đăng nhập Phụ huynh (`phuhuynh.demo@ogk.local` / `DongHanhCungCon#2026`) để chuẩn bị tạo mã ghép đôi 8 ký tự.
+
+### Phần B — Tải mã nguồn & Cài đặt trên Máy ảo Windows 10/11 (Guest — máy trẻ)
+
+#### Bước 1 — Cài Python 3.11+ (x64), Git và tải mã nguồn nhóm
+Mở PowerShell (**Run as Administrator**) trong Máy ảo:
+```powershell
+# Cài nhanh Python 3.12 và Git (hoặc tải trực tiếp từ python.org và git-scm.com)
+winget install --id Python.Python.3.12 -e
+winget install --id Git.Git -e
+```
+Đóng rồi **mở lại PowerShell (Run as Administrator)** để nhận lệnh `python` và `git`, sau đó chạy:
+```powershell
+New-Item -ItemType Directory -Force -Path "C:\OGK" | Out-Null
+cd C:\OGK
+git clone https://github.com/NMPhucAI/MMT.git
+cd C:\OGK\MMT
+
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -r agent/requirements.txt
+```
+
+#### Bước 2 — Đặt `OGK_DEV_MODE=0`, cấu hình đồng bộ, khóa ACL & tạo tài khoản trẻ
+Chép file `server.crt` từ Máy thật sang Máy ảo (ví dụ đặt tạm ở `C:\OGK\server.crt`), rồi chạy trên PowerShell (**Run as Administrator**):
+```powershell
+cd C:\OGK\MMT
+
+# 1. Đặt biến môi trường cấp máy (/M) cho Windows Service (LocalSystem) và tài khoản trẻ
+setx OGK_DEV_MODE "0" /M
+setx OGK_SERVER_BASE_URL "https://<IP_HOST>:8443" /M
+setx OGK_POLICY_HMAC_SECRET "<GIA_TRI_OGK_POLICY_HMAC_SECRET_CUA_HOST>" /M
+setx OGK_PINNED_CERT_SHA256 "<SHA256_DER_PIN_64_KY_TU>" /M
+setx OGK_CA_CERT_PATH "C:\ProgramData\OGK\server.crt" /M
+setx OGK_IPC_PORT "17890" /M
+setx PYTHONPATH "C:\OGK\MMT" /M
+
+# 2. Tạo thư mục dữ liệu, chép chứng chỉ server.crt và khóa quyền ACL (chỉ SYSTEM & Admins được ghi)
+New-Item -ItemType Directory -Force -Path "C:\ProgramData\OGK" | Out-Null
+Copy-Item "C:\OGK\server.crt" "C:\ProgramData\OGK\server.crt" -Force
+icacls "C:\ProgramData\OGK" /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F"
+
+# 3. Tạo tài khoản trẻ Standard User (không có quyền Admin — F5)
+net user BeBinh "MatKhauHocTap#2026" /add
+net localgroup Users BeBinh /add
+```
+
+> **Quan trọng:** Lệnh `setx ... /M` chỉ có hiệu lực ở cửa sổ PowerShell mới. Hãy **đóng cửa sổ PowerShell hiện tại rồi mở lại một cửa sổ PowerShell (Run as Administrator) mới**, gõ `echo $env:OGK_DEV_MODE` thấy ra `0` rồi mới chạy Bước 3!
+
+#### Bước 3 — Ghép đôi, cài Windows Service `OGKAgent` & khóa DNS/Firewall thật
+Trên cửa sổ PowerShell (**Run as Administrator**) mới mở:
+```powershell
+cd C:\OGK\MMT
+
+# 1. Tạo mã ghép đôi 8 ký tự trên Web Phụ huynh (Máy thật), rồi chạy ghép đôi 1 lần với OGK_DEV_MODE=0
+.\.venv\Scripts\python.exe -m agent.os_tray.win_service --console --enroll-code <MA_8_KY_TU>
+# -> Đợi log báo "Ghép đôi thành công! ... dpapi=dpapi_machine" rồi bấm Ctrl + C.
+
+# 2. Cài Windows Service chạy dưới LocalSystem + bật tự phục hồi sau 5 giây (M5) + khởi động
+.\.venv\Scripts\python.exe -m agent.os_tray.win_service --startup auto install
+sc.exe failure OGKAgent reset= 86400 actions= restart/5000/restart/5000/restart/10000
+sc.exe failureflag OGKAgent 1
+.\.venv\Scripts\python.exe -m agent.os_tray.win_service start
+sc.exe query OGKAgent
+
+# 3. Đăng ký tự khởi chạy Tray UI khi tài khoản trẻ đăng nhập (NT1/F5)
+$pythonw = (Resolve-Path ".\.venv\Scripts\pythonw.exe").Path
+schtasks.exe /Create /TN "OGKTrayUI" /SC ONLOGON /RL LIMITED /F /TR "`"$pythonw`" -m agent.os_tray.tray_app"
+
+# 4. Khóa DNS card mạng về 127.0.0.1:53 và chặn vượt rào DNS/DoH trên Windows Firewall (M3)
+.\agent\net_sync\scripts\lock_dns_firewall.ps1 -BlockKnownDoHIps
+ipconfig /flushdns
+```
+
+#### Bước 4 — Đăng nhập tài khoản trẻ & Kiểm tra thực tế
+1. Đăng xuất tài khoản Admin trên Máy ảo → đăng nhập tài khoản **`BeBinh`** (`MatKhauHocTap#2026`).
+2. Nếu Tray UI chưa tự hiện cửa sổ, mở PowerShell (quyền thường) chạy:
+   ```powershell
+   cd C:\OGK\MMT
+   .\.venv\Scripts\python.exe -m agent.os_tray.tray_app --show
+   ```
+3. Kiểm tra nhanh:
+   - Góc dưới phải Taskbar luôn hiện biểu tượng **OGK** (NT1) và Web Phụ huynh trên Máy thật báo thiết bị **Online**.
+   - Mở trình duyệt (thường hoặc **Tab Ẩn danh `Ctrl+Shift+N`**): vào `wikipedia.org` và `tongdai111.vn` bình thường; vào `facebook.com` hoặc `blocked-sim-01.example` bị chặn `NXDOMAIN` kèm popup giải thích lý do (NT4).
+
+#### Bước 5 — Khôi phục mạng & Gỡ dịch vụ sau khi nghiệm thu (khi cần)
+Mở PowerShell (**Run as Administrator**) trong Máy ảo:
+```powershell
+cd C:\OGK\MMT
+.\agent\net_sync\scripts\restore_dns_firewall.ps1
+ipconfig /flushdns
+sc.exe stop OGKAgent
+.\.venv\Scripts\python.exe -m agent.os_tray.win_service remove
+schtasks.exe /Delete /TN "OGKTrayUI" /F
+```
+*(Xem thêm chi tiết kỹ thuật tại [agent/os_tray/INSTALL_SERVICE.md](agent/os_tray/INSTALL_SERVICE.md).)*
+
+---
+
+## 4. Tài khoản Demo (Mục 8)
 - **Tài khoản Phụ huynh Demo:** `phuhuynh.demo@ogk.local` / `DongHanhCungCon#2026` (≥ 10 ký tự, băm Argon2id).
-- **Hồ sơ Trẻ & Chế độ xem minh bạch (`child-view`):** `Bé Bình (Lớp 4)` (mật khẩu gỡ cài đặt demo trên `--demo`: `DongHanhCungCon#2026`).
+- **Hồ sơ Trẻ & Chế độ xem minh bạch (`child-view`):** `Bé Bình (Lớp 4)` (mật khẩu gỡ cài đặt demo: `DongHanhCungCon#2026`).
