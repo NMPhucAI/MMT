@@ -145,6 +145,32 @@ def resolve_tls_pin_and_cert(
     return (), cert_path
 
 
+_REASON_LABELS_VI: dict[str, str] = {
+    "finish_homework": "Làm dở bài tập",
+    "school_reference": "Tra cứu học tập",
+    "creative_project": "Vẽ/lập trình",
+    "extra_play": "Xin chơi thêm",
+    "teacher_assigned": "Thầy/Cô giao bài",
+    "family_agreed": "Bố/Mẹ đồng ý",
+}
+
+
+def format_feedback_reason_for_server(reason_code: str, child_note: str = "", *, max_len: int = 64) -> str:
+    """Định dạng lý do + lời nhắn của con thành chuỗi tiếng Việt gọn <= 64 ký tự gửi lên `reason_code` của TV3."""
+    raw_code = (reason_code or "").strip() or "finish_homework"
+    label = _REASON_LABELS_VI.get(raw_code, raw_code)
+    clean_note = " ".join((child_note or "").strip().split())
+    if not clean_note:
+        return label[:max_len]
+
+    combined = f"{label}: {clean_note}"
+    if len(combined) <= max_len:
+        return combined
+    if max_len <= 1:
+        return combined[:max_len]
+    return combined[: max_len - 1].rstrip() + "…"
+
+
 class LiveServerBridge:
     """Cầu nối thời gian thực (WSS + Feedback + Verify-Uninstall) giữa TV2 Orchestrator và OGK-Server (TV3).
 
@@ -258,11 +284,16 @@ class LiveServerBridge:
             # Server TV3 hiện nhận 'extra_time' và 'unblock_domain' qua /feedback;
             # yêu cầu unblock_app vẫn đã được ghi EventRecord unlock_request đồng bộ qua /events/batch.
             return False
+        formatted_reason = format_feedback_reason_for_server(
+            req.reason_code,
+            req.parent_response_note,
+            max_len=64,
+        )
         payload = {
             "request_id": req.request_id,
             "kind": req.kind,
             "subject": req.subject,
-            "reason_code": req.reason_code,
+            "reason_code": formatted_reason,
             "created_at_iso": req.created_at_iso,
         }
         try:
@@ -891,12 +922,9 @@ if _HAS_PYWIN32:
                 servicemanager.PYS_SERVICE_STARTED,
                 (self._svc_name_, "OGKAgent started transparently (NT1-NT6)."),
             )
-            cfg = AgentConfig.from_env()
-            self._orchestrator = OgkAgentOrchestrator(
-                config=cfg,
-                enable_dns=True,
-                strict_stop_on_missing_tray=not cfg.dev_mode,
-            )
+            orch, sync_client = build_live_orchestrator_from_env(enable_dns=True)
+            orch._strict_stop_on_missing_tray = not orch._config.dev_mode
+            self._orchestrator = orch
             self._orchestrator.start(run_background_loop=True)
             try:
                 while not self._orchestrator.wait_until_stopped(timeout=1.0):
@@ -905,6 +933,11 @@ if _HAS_PYWIN32:
                         break
             finally:
                 self._orchestrator.stop()
+                if sync_client is not None:
+                    try:
+                        sync_client.close()
+                    except Exception:
+                        pass
 
 
 def build_live_orchestrator_from_env(

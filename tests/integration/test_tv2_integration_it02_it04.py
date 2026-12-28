@@ -365,14 +365,21 @@ class TestTv2IntegrationIt02It04(unittest.TestCase):
                                     tray = TrayUiController(ipc_client, pid=5050)
                                     self.assertTrue(tray.send_heartbeat(tray_visible=True))
 
-                                    # 3) Trẻ bấm "Xin thêm giờ" trên Tray UI -> chuyển tiếp thẳng lên Server TV3
+                                    # 3) Trẻ bấm "Xin thêm giờ" kèm lời nhắn trên Tray UI -> chuyển tiếp thẳng lên Server TV3
                                     req = tray.submit_extra_time(
                                         minutes=15,
                                         reason_code="finish_homework",
                                         note="Con đang làm nốt bài Toán",
                                     )
                                     fb_list = parent.get(f"/children/{child_id}/feedback").json()
-                                    self.assertTrue(any(f["request_id"] == req["request_id"] and f["status"] == "pending" for f in fb_list))
+                                    matched_fb = next(
+                                        (f for f in fb_list if f["request_id"] == req["request_id"] and f["status"] == "pending"),
+                                        None,
+                                    )
+                                    self.assertIsNotNone(matched_fb)
+                                    assert matched_fb is not None
+                                    self.assertIn("Con đang làm nốt bài Toán", matched_fb["reason_code"])
+                                    self.assertLessEqual(len(matched_fb["reason_code"]), 64)
 
                                     # 4) Phụ huynh bấm Duyệt trên TV3 -> WSS đẩy +15p xuống Tray UI < 3 giây
                                     rem_before = tray.poll_updates().status["remaining_seconds"]
