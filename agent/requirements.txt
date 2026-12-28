@@ -2,7 +2,8 @@
 dnslib>=0.9.24
 publicsuffix2==2.20191221
 httpx>=0.27.0
-websockets>=12.0
+websockets>=15.0
+cryptography>=42.0.0
 psutil>=5.9.8
 pywin32>=306; sys_platform == "win32"
 pystray>=0.19.5

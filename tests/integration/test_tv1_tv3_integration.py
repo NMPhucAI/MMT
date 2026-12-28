@@ -29,6 +29,7 @@ from agent.net_sync.sync_client import (
     SyncClient,
     SyncClientConfig,
 )
+from agent.net_sync.ws_listener import WsListener, WsListenerConfig
 from agent.shared.contracts import EventRecord, EventType, PolicyPayload
 from server.app import create_app
 from server.config import ServerSettings
@@ -357,6 +358,148 @@ class TestTv1Tv3Integration(unittest.TestCase):
                 time.sleep(0.05)
 
             self.assertEqual(status_val, "acked")
+
+    def test_it02b_ws_listener_pinned_urgent_commands_wipe_and_refresh(self) -> None:
+        """IT-02b: `WsListener` ghim SHA-256 nhận lệnh khẩn, `parent_pause_2h`, wipe và tự xoay token `4401`."""
+        store = self._new_local_store()
+        child_id, enroll_code = self._create_child_and_enroll_code("Bé IT02b")
+        sync = self._new_sync_client(store)
+        initial_creds = sync.enroll(enroll_code, raw_fingerprint="hw-integration-02b").credentials
+        policy_id = sync.fetch_and_apply_policy().policy.policy_id
+
+        bad_ws_cfg = WsListenerConfig(
+            base_url=self._base_url,
+            pinned_cert_sha256=("0" * 64,),
+            ca_cert_path=self._cert.cert_path,
+            verify_ca=True,
+            open_timeout_sec=3.0,
+        )
+        with WsListener(bad_ws_cfg, store) as bad_listener:
+            with self.assertRaises(CertificatePinningError):
+                bad_listener.verify_connection_once()
+
+        received_cmds: list[dict[str, object]] = []
+        policy_updates: list[PolicyPayload] = []
+        cmd_lock = threading.Lock()
+
+        def _on_cmd(cmd: dict[str, object]) -> None:
+            with cmd_lock:
+                received_cmds.append(cmd)
+
+        def _on_pol(pol: PolicyPayload) -> None:
+            with cmd_lock:
+                policy_updates.append(pol)
+
+        ws_cfg = WsListenerConfig(
+            base_url=self._base_url,
+            pinned_cert_sha256=(self._cert.sha256_der_hex,),
+            ca_cert_path=self._cert.cert_path,
+            verify_ca=True,
+            open_timeout_sec=5.0,
+            recv_timeout_sec=0.1,
+            reconnect_initial_sec=0.1,
+            reconnect_max_sec=0.5,
+            ping_interval_sec=30.0,
+        )
+
+        # Nạp 2 sự kiện cục bộ để kiểm chứng wipe_child_data qua WSS
+        now_utc = datetime.now(timezone.utc).replace(microsecond=0)
+        store.enqueue_events(
+            [
+                EventRecord(
+                    ts=(now_utc - timedelta(minutes=idx + 1)).isoformat().replace("+00:00", "Z"),
+                    device_id=initial_creds.device_id,
+                    child_id=child_id,
+                    type=EventType.DOMAIN_QUERY.value,
+                    subject=f"it02b-{idx}.example",
+                    duration_sec=30,
+                    policy_id=policy_id,
+                )
+                for idx in range(2)
+            ]
+        )
+        self.assertEqual(store.count_events(child_id=child_id), 2)
+
+        with WsListener(
+            ws_cfg,
+            store,
+            sync_client=sync,
+            on_command=_on_cmd,
+            on_policy_updated=_on_pol,
+        ) as listener:
+            listener.start()
+            self.assertTrue(listener.wait_connected(timeout=5.0))
+
+            for cmd_type in ("lock_now", "parent_pause_2h"):
+                t0 = time.monotonic()
+                resp = self._parent_client.post(
+                    "/commands/urgent",
+                    json={
+                        "child_id": child_id,
+                        "device_id": initial_creds.device_id,
+                        "cmd_type": cmd_type,
+                        "params": {"reason": f"Test {cmd_type}"},
+                    },
+                    headers=self._parent_csrf_headers(),
+                )
+                self.assertEqual(resp.status_code, 200, resp.text)
+                cmd_id = str(resp.json()["dispatched"][0]["cmd_id"])
+
+                deadline = time.monotonic() + 5.0
+                status_val = None
+                while time.monotonic() < deadline:
+                    with self._app.state.session_factory() as db:
+                        row = db.get(DeviceCommand, cmd_id)
+                        status_val = row.status if row is not None else None
+                    if status_val == "acked":
+                        break
+                    time.sleep(0.05)
+                self.assertLess(time.monotonic() - t0, 5.0)
+                self.assertEqual(status_val, "acked")
+
+            wipe_resp = self._parent_client.delete(
+                f"/children/{child_id}/data",
+                headers=self._parent_csrf_headers(),
+            )
+            self.assertEqual(wipe_resp.status_code, 200, wipe_resp.text)
+
+            deadline = time.monotonic() + 5.0
+            while time.monotonic() < deadline:
+                with cmd_lock:
+                    wipe_seen = "wipe_child_data" in [c["cmd_type"] for c in received_cmds]
+                if store.count_events(child_id=child_id) == 0 and wipe_seen:
+                    break
+                time.sleep(0.05)
+
+            self.assertEqual(store.count_events(child_id=child_id), 0)
+            self.assertIsNone(store.load_policy(self._hmac_secret))
+            self.assertIsNotNone(store.load_credentials())
+            with cmd_lock:
+                self.assertIn("lock_now", [c["cmd_type"] for c in received_cmds])
+                self.assertIn("parent_pause_2h", [c["cmd_type"] for c in received_cmds])
+                self.assertIn("wipe_child_data", [c["cmd_type"] for c in received_cmds])
+                self.assertEqual(len(policy_updates), 1)
+                self.assertEqual(policy_updates[0].policy_id, "pol-default-6-11")
+
+        # Làm hết hạn access token trên DB TV3 để kiểm chứng luồng 4401 -> refresh_tokens -> reconnect
+        with self._app.state.session_factory() as db:
+            dev_row = db.get(Device, initial_creds.device_id)
+            self.assertIsNotNone(dev_row)
+            assert dev_row is not None
+            dev_row.token_expires_at = "2020-01-01T00:00:00Z"
+            db.add(dev_row)
+            db.commit()
+
+        with WsListener(ws_cfg, store, sync_client=sync) as refresh_listener:
+            refresh_listener.start()
+            self.assertTrue(refresh_listener.wait_connected(timeout=5.0))
+            pong_utc = refresh_listener.verify_connection_once()
+            self.assertTrue(pong_utc.endswith("Z"))
+
+        rotated = store.load_credentials()
+        self.assertIsNotNone(rotated)
+        assert rotated is not None
+        self.assertNotEqual(rotated.access_token, initial_creds.access_token)
 
     def test_it03_offline_queue_and_idempotency_dedup(self) -> None:
         """IT-03: Gửi lô 10 sự kiện hợp lệ (không URL) 2 lần cùng `idempotency_key` chỉ lưu 10 bản ghi."""
