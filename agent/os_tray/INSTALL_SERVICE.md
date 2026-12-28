@@ -22,17 +22,27 @@
 Mở PowerShell **Run as Administrator** tại thư mục gốc dự án (ví dụ `C:\OGK\MMT`):
 
 ```powershell
-# Bật chế độ triển khai thật (tắt OGK_DEV_MODE)
+# Bật chế độ triển khai thật (tắt OGK_DEV_MODE) và cấu hình đồng bộ cho LocalSystem
 setx OGK_DEV_MODE "0" /M
 setx OGK_SERVER_BASE_URL "https://<IP_LAN_SERVER>:8443" /M
+setx OGK_POLICY_HMAC_SECRET "<HMAC_SECRET_GIONG_SERVER>" /M
+setx OGK_PINNED_CERT_SHA256 "<SHA256_DER_HEX_64_KY_TU>" /M
+setx OGK_CA_CERT_PATH "C:\ProgramData\OGK\server.crt" /M
 setx OGK_IPC_PORT "17890" /M
 
-# Tạo thư mục cấu hình và khóa ACL: chỉ SYSTEM và Administrators được ghi/xóa
+# Tạo thư mục cấu hình, chép chứng chỉ server.crt và khóa ACL: chỉ SYSTEM và Administrators được ghi/xóa
 New-Item -ItemType Directory -Force -Path "C:\ProgramData\OGK" | Out-Null
+Copy-Item ".\server\.certs\server.crt" "C:\ProgramData\OGK\server.crt" -Force
 icacls "C:\ProgramData\OGK" /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F"
 
 # Kiểm chứng ACL
 icacls "C:\ProgramData\OGK"
+
+# Ghép đôi thiết bị một lần dưới quyền Administrator với OGK_DEV_MODE=0
+# (để token được mã hóa bằng DPAPI phạm vi máy dpapi_machine mà LocalSystem giải mã được)
+$env:OGK_DEV_MODE = "0"
+.\.venv\Scripts\python.exe -m agent.os_tray.win_service --console --enroll-code <MA_8_KY_TU>
+# Sau khi log báo "Ghép đôi thành công! ... dpapi=dpapi_machine" thì bấm Ctrl+C rồi chuyển sang Bước 3.
 ```
 *(Khi dịch vụ khởi động, `win_service.py` sẽ tự động sinh tệp `C:\ProgramData\OGK\ipc.token` và đặt quyền chỉ đọc `Users:R` riêng cho tệp đó để `Tray UI` dưới tài khoản `BeBinh` xác thực được vào `127.0.0.1:17890` mà không sửa/xóa được cơ sở dữ liệu `ogk_agent.sqlite3`.)*
 

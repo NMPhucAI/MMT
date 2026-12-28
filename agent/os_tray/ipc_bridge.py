@@ -842,6 +842,11 @@ class IpcBridgeServer:
         if self._on_event is not None:
             self._on_event(event)
 
+    @staticmethod
+    def _build_sqlite_readonly_uri(db_path: Path | str) -> str:
+        """Tạo URI SQLite chỉ đọc an toàn cho đường dẫn chứa `#`, dấu cách, `%` hoặc tiếng Việt."""
+        return f"{Path(db_path).resolve().as_uri()}?mode=ro"
+
     def _query_today_activity_from_store(
         self,
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
@@ -853,9 +858,14 @@ class IpcBridgeServer:
             return [], [], 0
         today_prefix = datetime.now(timezone.utc).date().isoformat()
         like_pat = f"{today_prefix}%"
-        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2.0)
-        conn.row_factory = sqlite3.Row
+        conn: sqlite3.Connection | None = None
         try:
+            conn = sqlite3.connect(
+                self._build_sqlite_readonly_uri(db_path),
+                uri=True,
+                timeout=2.0,
+            )
+            conn.row_factory = sqlite3.Row
             app_rows = conn.execute(
                 """
                 SELECT subject, SUM(duration_sec) AS total_sec, COUNT(*) AS launches
@@ -895,7 +905,8 @@ class IpcBridgeServer:
         except sqlite3.Error:
             return [], [], 0
         finally:
-            conn.close()
+            if conn is not None:
+                conn.close()
 
 
 class IpcBridgeClient:

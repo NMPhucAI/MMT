@@ -289,6 +289,91 @@ class TestTv2IpcAndTray(unittest.TestCase):
                         for dom in PERMANENT_EMERGENCY_ALLOWLIST:
                             self.assertIn(dom, helpline["allowlist_domains"])
 
+    def test_04b_ipc_sqlite_readonly_uri_handles_special_chars_in_path(self) -> None:
+        """Đường dẫn chứa `#`, khoảng trắng, `%` và tiếng Việt vẫn đọc đủ thống kê và giữ `?mode=ro`."""
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tricky_dir = Path(tmp) / "Thư mục #1 100% kiểm thử"
+            tricky_dir.mkdir(parents=True, exist_ok=True)
+            cfg = _dev_config(tricky_dir)
+            policy = _load_mock_policy()
+            today_iso = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+            with LocalStore(db_path=tricky_dir / "ogk_agent.sqlite3", dev_mode=True) as store:
+                enforcer = TimeEnforcer(policy, device_id="dev-ipc-uri", config=cfg, state_store=store)
+                store.enqueue_events([
+                    EventRecord(
+                        ts=today_iso,
+                        device_id="dev-ipc-uri",
+                        child_id=policy.child_id,
+                        type=EventType.APP_STOP.value,
+                        subject="scratch.exe",
+                        duration_sec=420,
+                        policy_id=policy.policy_id,
+                    ),
+                    EventRecord(
+                        ts=today_iso,
+                        device_id="dev-ipc-uri",
+                        child_id=policy.child_id,
+                        type=EventType.DOMAIN_QUERY.value,
+                        subject="wikipedia.org",
+                        duration_sec=0,
+                        policy_id=policy.policy_id,
+                    ),
+                    EventRecord(
+                        ts=today_iso,
+                        device_id="dev-ipc-uri",
+                        child_id=policy.child_id,
+                        type=EventType.BLOCKED_DOMAIN.value,
+                        subject="blocked-sim-uri.example",
+                        duration_sec=0,
+                        policy_id=policy.policy_id,
+                    ),
+                ])
+
+                with IpcBridgeServer(
+                    config=cfg,
+                    port=0,
+                    device_id="dev-ipc-uri",
+                    time_enforcer=enforcer,
+                    local_store=store,
+                ) as server:
+                    with IpcBridgeClient(base_url=server.base_url, token=server.token) as client:
+                        ctrl = TrayUiController(client)
+                        req = ctrl.submit_extra_time(minutes=15, reason_code="finish_homework")
+                        server.publish_parent_reply(
+                            req["request_id"],
+                            status="approved",
+                            note="Mẹ đồng ý",
+                            actor="Mẹ Lan",
+                        )
+
+                        data = ctrl.fetch_transparency()
+                        summary = data["today_summary"]
+                        self.assertEqual(summary["blocked_count"], 1)
+                        self.assertEqual(summary["top_apps"][0]["subject"], "scratch.exe")
+                        self.assertEqual(summary["top_apps"][0]["duration_sec"], 420)
+                        self.assertEqual(summary["top_domains"][0]["subject"], "wikipedia.org")
+                        matched_req = next(
+                            r for r in data["child_requests"] if r["request_id"] == req["request_id"]
+                        )
+                        self.assertEqual(matched_req["status"], "approved")
+
+                # Xác nhận URI chỉ đọc thực sự chặn thao tác ghi xuống SQLite
+                ro_uri = IpcBridgeServer._build_sqlite_readonly_uri(store.db_path)  # type: ignore[arg-type]
+                self.assertIn("%23", ro_uri)
+                self.assertIn("%25", ro_uri)
+                self.assertTrue(ro_uri.endswith("?mode=ro"))
+                ro_conn = sqlite3.connect(ro_uri, uri=True, timeout=2.0)
+                try:
+                    cnt = ro_conn.execute("SELECT COUNT(*) FROM event_queue").fetchone()[0]
+                    self.assertGreaterEqual(cnt, 3)
+                    with self.assertRaises(sqlite3.OperationalError):
+                        ro_conn.execute("CREATE TABLE should_fail (id INTEGER)")
+                finally:
+                    ro_conn.close()
+
     def test_05_anti_stealth_tray_heartbeat_watchdog_and_legitimate_uninstall(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = _dev_config(Path(tmp))

@@ -38,7 +38,7 @@ import httpx
 
 from agent.net_sync.dns_engine import load_default_policy_6_11
 from agent.net_sync.dns_proxy import DnsProxy
-from agent.net_sync.local_store import LocalStore
+from agent.net_sync.local_store import LocalStore, LocalStoreError, SecretProtectionError
 from agent.net_sync.sync_client import (
     PinnedHTTPTransport,
     SyncClient,
@@ -95,12 +95,17 @@ class WatchdogStatus:
     reason: str = ""
 
 
-def load_dotenv_file(env_path: Path | None = None) -> None:
-    """Nạp tệp `.env` ở gốc dự án vào `os.environ` (không ghi đè biến đã đặt sẵn trên shell)."""
+def load_dotenv_file(env_path: Path | None = None) -> Path | None:
+    """Nạp tệp `.env` vào `os.environ` (không ghi đè biến đã đặt sẵn trên shell/hệ thống)."""
     target = env_path if env_path is not None else (Path(__file__).resolve().parents[2] / ".env")
     if not target.is_file():
-        return
-    for raw_line in target.read_text(encoding="utf-8").splitlines():
+        return None
+    try:
+        content = target.read_text(encoding="utf-8")
+    except OSError as exc:
+        logger.warning("Không đọc được tệp cấu hình %s: %s", target, exc)
+        return None
+    for raw_line in content.splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -112,6 +117,41 @@ def load_dotenv_file(env_path: Path | None = None) -> None:
         if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
             value = value[1:-1]
         os.environ.setdefault(key, value)
+    return target
+
+
+def load_service_env(*, project_root: Path | None = None) -> list[Path]:
+    """Nạp biến cấu hình dịch vụ theo thứ tự ưu tiên mà không ghi đè biến môi trường hệ thống.
+
+    Thứ tự ưu tiên (khi không truyền `project_root` riêng cho kiểm thử):
+    1. Biến môi trường hệ thống (`setx ... /M`) hoặc biến shell đã đặt sẵn (cao nhất).
+    2. Tệp chỉ định qua `OGK_ENV_FILE` (nếu có).
+    3. `C:\\ProgramData\\OGK\\.env` khi chạy chế độ thật (`OGK_DEV_MODE=0`) dưới `LocalSystem`.
+    4. Tệp `.env` ở gốc dự án.
+    """
+    loaded: list[Path] = []
+    if project_root is not None:
+        hit = load_dotenv_file(project_root / ".env")
+        if hit is not None:
+            loaded.append(hit)
+        return loaded
+
+    explicit_env = os.getenv("OGK_ENV_FILE", "").strip()
+    if explicit_env:
+        hit = load_dotenv_file(Path(explicit_env))
+        if hit is not None:
+            loaded.append(hit)
+
+    if os.getenv("OGK_DEV_MODE", "1").strip() != "1":
+        program_data = Path(os.getenv("PROGRAMDATA", r"C:\ProgramData"))
+        hit = load_dotenv_file(program_data / "OGK" / ".env")
+        if hit is not None:
+            loaded.append(hit)
+
+    hit = load_dotenv_file(Path(__file__).resolve().parents[2] / ".env")
+    if hit is not None:
+        loaded.append(hit)
+    return loaded
 
 
 def compute_cert_sha256_pin(cert_path: Path) -> str:
@@ -121,28 +161,98 @@ def compute_cert_sha256_pin(cert_path: Path) -> str:
     return hashlib.sha256(der_bytes).hexdigest()
 
 
+def _resolve_readable_file(raw_path: str, *, root: Path) -> Path | None:
+    """Giải đường dẫn tuyệt đối hoặc tương đối (ưu tiên theo gốc dự án `root`) và kiểm tra quyền đọc tệp."""
+    cleaned = raw_path.strip()
+    if not cleaned:
+        return None
+    candidate = Path(cleaned)
+    candidates = [candidate] if candidate.is_absolute() else [root / candidate, candidate]
+
+    for path in candidates:
+        if path.is_file():
+            try:
+                path.read_bytes()
+            except OSError as exc:
+                logger.warning("Không đủ quyền đọc chứng chỉ TLS tại %s: %s", path, exc)
+                continue
+            return path.resolve()
+    return None
+
+
+def resolve_verify_ca(cert_path: Path | None) -> bool:
+    """Xác định cờ `verify_ca` từ `OGK_VERIFY_CA` (tương thích TV1) hoặc sự hiện diện của tệp CA."""
+    raw_verify = os.getenv("OGK_VERIFY_CA", "").strip().lower()
+    if raw_verify in {"0", "false", "no", "off"}:
+        return False
+    if raw_verify in {"1", "true", "yes", "on"}:
+        return True
+    return cert_path is not None
+
+
 def resolve_tls_pin_and_cert(
     cfg: AgentConfig,
     *,
     project_root: Path | None = None,
 ) -> tuple[tuple[str, ...], Path | None]:
-    """Đọc mã ghim SHA-256 từ `OGK_PINNED_CERT_SHA256`, tự đọc `server/.certs/server.crt` ở dev mode."""
+    """Đọc mã ghim SHA-256 và đường dẫn chứng chỉ TLS (hỗ trợ cả `LocalSystem` có CWD = System32).
+
+    Thứ tự tìm chứng chỉ:
+    1. `OGK_CA_CERT_PATH` (biến chuẩn của TV1 `SyncClient`/`WsListener`).
+    2. `OGK_TLS_CERT_PATH` (biến của TV3 `OGK-Server`).
+    3. `<cfg.data_dir>/server.crt` (ví dụ `C:\\ProgramData\\OGK\\server.crt` cho `LocalSystem`).
+    4. `<project_root>/server/.certs/server.crt`.
+    """
     root = project_root or Path(__file__).resolve().parents[2]
-    raw_cert_env = os.getenv("OGK_TLS_CERT_PATH", "").strip()
-    cert_candidate = Path(raw_cert_env) if raw_cert_env else (root / "server" / ".certs" / "server.crt")
-    cert_path = cert_candidate if cert_candidate.is_file() else None
+    cert_path: Path | None = None
+    for candidate_raw in (
+        os.getenv("OGK_CA_CERT_PATH", ""),
+        os.getenv("OGK_TLS_CERT_PATH", ""),
+        str(cfg.data_dir / "server.crt"),
+        str(root / "server" / ".certs" / "server.crt"),
+    ):
+        resolved = _resolve_readable_file(candidate_raw, root=root)
+        if resolved is not None:
+            cert_path = resolved
+            break
 
     raw_pins = os.getenv("OGK_PINNED_CERT_SHA256", "").strip()
     if raw_pins:
         try:
             return parse_cert_pins(raw_pins), cert_path
-        except ValueError:
-            pass
+        except ValueError as exc:
+            logger.warning("Biến OGK_PINNED_CERT_SHA256 không hợp lệ (%s).", exc)
 
     if cfg.dev_mode and cert_path is not None:
         return (compute_cert_sha256_pin(cert_path),), cert_path
 
     return (), cert_path
+
+
+_REASON_LABELS_VI: dict[str, str] = {
+    "finish_homework": "Làm dở bài tập",
+    "school_reference": "Tra cứu học tập",
+    "creative_project": "Vẽ/lập trình",
+    "extra_play": "Xin chơi thêm",
+    "teacher_assigned": "Thầy/Cô giao bài",
+    "family_agreed": "Bố/Mẹ đồng ý",
+}
+
+
+def format_feedback_reason_for_server(reason_code: str, child_note: str = "", *, max_len: int = 64) -> str:
+    """Định dạng lý do + lời nhắn của con thành chuỗi tiếng Việt gọn <= 64 ký tự gửi lên `reason_code` của TV3."""
+    raw_code = (reason_code or "").strip() or "finish_homework"
+    label = _REASON_LABELS_VI.get(raw_code, raw_code)
+    clean_note = " ".join((child_note or "").strip().split())
+    if not clean_note:
+        return label[:max_len]
+
+    combined = f"{label}: {clean_note}"
+    if len(combined) <= max_len:
+        return combined
+    if max_len <= 1:
+        return combined[:max_len]
+    return combined[: max_len - 1].rstrip() + "…"
 
 
 class LiveServerBridge:
@@ -258,11 +368,16 @@ class LiveServerBridge:
             # Server TV3 hiện nhận 'extra_time' và 'unblock_domain' qua /feedback;
             # yêu cầu unblock_app vẫn đã được ghi EventRecord unlock_request đồng bộ qua /events/batch.
             return False
+        formatted_reason = format_feedback_reason_for_server(
+            req.reason_code,
+            req.parent_response_note,
+            max_len=64,
+        )
         payload = {
             "request_id": req.request_id,
             "kind": req.kind,
             "subject": req.subject,
-            "reason_code": req.reason_code,
+            "reason_code": formatted_reason,
             "created_at_iso": req.created_at_iso,
         }
         try:
@@ -496,6 +611,8 @@ class OgkAgentOrchestrator:
         tray_heartbeat_timeout_sec: float = DEFAULT_TRAY_HEARTBEAT_TIMEOUT_SEC,
         strict_stop_on_missing_tray: bool = False,
         dry_run_app_kill: bool = False,
+        sync_mode: str | None = None,
+        sync_status_reason: str = "",
     ) -> None:
         """Khởi tạo bộ điều phối dịch vụ OGK-Agent.
 
@@ -610,7 +727,16 @@ class OgkAgentOrchestrator:
             if hasattr(self.sync_client, "set_policy_callback"):
                 self.sync_client.set_policy_callback(self.handle_policy_update)
             if hasattr(self.sync_client, "set_command_callback"):
-                self.sync_client.set_command_callback(self.handle_urgent_command)
+                self.sync_client.set_command_callback(self._handle_sync_client_command)
+
+        self.sync_mode: str = (
+            sync_mode if sync_mode is not None else ("online" if self.sync_client is not None else "offline")
+        )
+        self.sync_status_reason: str = sync_status_reason or (
+            "Đã gắn SyncClient đồng bộ với OGK-Server."
+            if self.sync_client is not None
+            else "Chạy ngoại tuyến (không gắn SyncClient)."
+        )
 
         self._lock = threading.RLock()
         self._stop_event = threading.Event()
@@ -720,7 +846,21 @@ class OgkAgentOrchestrator:
             if self.dns_proxy is not None:
                 self.dns_proxy.update_policy(new_policy)
 
-    def handle_urgent_command(self, command: dict[str, Any]) -> bool:
+    def _handle_sync_client_command(self, command: dict[str, Any]) -> bool:
+        """Callback lệnh khẩn nhận từ `SyncClient.send_heartbeat()`.
+
+        `SyncClient` đã chịu trách nhiệm gọi `fetch_and_apply_policy()` (và kích hoạt
+        `handle_policy_update()`) cho lệnh `sync_policy_now` trong cùng nhịp Heartbeat,
+        nên tầng điều phối không gọi lặp lại `fetch_and_apply_policy()`.
+        """
+        return self.handle_urgent_command(command, policy_already_synced=True)
+
+    def handle_urgent_command(
+        self,
+        command: dict[str, Any],
+        *,
+        policy_already_synced: bool = False,
+    ) -> bool:
         """Xử lý lệnh khẩn từ WebSocket/Heartbeat (<5s) và ghi nhận độ trễ xử lý (IT-02)."""
         t0 = time.perf_counter()
         raw_type = str(command.get("cmd_type") or command.get("type") or "").strip().lower()
@@ -744,8 +884,9 @@ class OgkAgentOrchestrator:
                     )
                 handled = True
         elif raw_type == UrgentCommandType.SYNC_POLICY_NOW.value:
-            if self.sync_client is not None and hasattr(self.sync_client, "fetch_and_apply_policy"):
-                self.sync_client.fetch_and_apply_policy()
+            if not policy_already_synced:
+                if self.sync_client is not None and hasattr(self.sync_client, "fetch_and_apply_policy"):
+                    self.sync_client.fetch_and_apply_policy()
             handled = True
         else:
             handled = self.time_enforcer.apply_urgent_command(command)
@@ -891,20 +1032,43 @@ if _HAS_PYWIN32:
                 servicemanager.PYS_SERVICE_STARTED,
                 (self._svc_name_, "OGKAgent started transparently (NT1-NT6)."),
             )
-            cfg = AgentConfig.from_env()
-            self._orchestrator = OgkAgentOrchestrator(
-                config=cfg,
+            orch, sync_client = build_live_orchestrator_from_env(
                 enable_dns=True,
-                strict_stop_on_missing_tray=not cfg.dev_mode,
+                service_mode=True,
             )
-            self._orchestrator.start(run_background_loop=True)
+            self._orchestrator = orch
+            logger.info(
+                "OGKAgent Windows Service khởi động: mode=%s, device_id=%s, strict_tray=%s — %s",
+                orch.sync_mode,
+                orch._device_id,
+                orch._strict_stop_on_missing_tray,
+                orch.sync_status_reason,
+            )
             try:
+                servicemanager.LogInfoMsg(
+                    f"OGKAgent sync_mode={orch.sync_mode} device_id={orch._device_id} "
+                    f"strict_tray={orch._strict_stop_on_missing_tray}: {orch.sync_status_reason}"
+                )
+            except Exception:
+                pass
+
+            try:
+                if win32event.WaitForSingleObject(self._stop_handle, 0) == win32event.WAIT_OBJECT_0:
+                    return
+                self._orchestrator.start(run_background_loop=True)
                 while not self._orchestrator.wait_until_stopped(timeout=1.0):
                     rc = win32event.WaitForSingleObject(self._stop_handle, 0)
                     if rc == win32event.WAIT_OBJECT_0:
                         break
             finally:
-                self._orchestrator.stop()
+                try:
+                    self._orchestrator.stop()
+                finally:
+                    if sync_client is not None:
+                        try:
+                            sync_client.close()
+                        except Exception:
+                            pass
 
 
 def build_live_orchestrator_from_env(
@@ -913,96 +1077,205 @@ def build_live_orchestrator_from_env(
     enroll_code: str | None = None,
     offline_only: bool = False,
     project_root: Path | None = None,
+    service_mode: bool = False,
+    strict_stop_on_missing_tray: bool | None = None,
+    ipc_port: int | None = None,
+    dns_port: int | None = None,
+    heartbeat_interval_sec: float | None = None,
+    feedback_poll_interval_sec: float | None = None,
+    process_backend: ProcessBackend | None = None,
 ) -> tuple[OgkAgentOrchestrator, SyncClient | None]:
-    """Dựng `OgkAgentOrchestrator` nối thật với OGK-Server (TV3) qua TV1 `SyncClient` + `LiveServerBridge`."""
-    load_dotenv_file(project_root / ".env" if project_root is not None else None)
+    """Dựng `OgkAgentOrchestrator` dùng chung cho cả Windows Service (`LocalSystem`) và `--console`.
+
+    Tự nạp biến cấu hình, kiểm tra chứng chỉ/ghim TLS và dữ liệu ghép đôi trong `LocalStore`;
+    ghi log rõ trạng thái trực tuyến/ngoại tuyến và lý do khi thiếu cấu hình hoặc chưa ghép đôi.
+    """
+    load_service_env(project_root=project_root)
     cfg = AgentConfig.from_env()
+    effective_strict_tray = (
+        bool(strict_stop_on_missing_tray)
+        if strict_stop_on_missing_tray is not None
+        else (not cfg.dev_mode if service_mode else False)
+    )
+
     store = LocalStore(
         db_path=cfg.data_dir / "ogk_agent.sqlite3",
         dev_mode=cfg.dev_mode,
     )
-
-    hmac_secret = os.getenv("OGK_POLICY_HMAC_SECRET", "").strip()
-    pins, cert_path = resolve_tls_pin_and_cert(cfg, project_root=project_root)
-
     sync_client: SyncClient | None = None
     live_bridge: LiveServerBridge | None = None
-    if not offline_only and hmac_secret and pins:
-        sync_cfg = SyncClientConfig(
-            base_url=cfg.server_base_url,
-            pinned_cert_sha256=pins,
-            hmac_secret=hmac_secret,
-            ca_cert_path=cert_path,
-            verify_ca=False if cert_path is None else True,
-            heartbeat_interval_sec=5.0 if cfg.dev_mode else 60.0,
-        )
-        sync_client = SyncClient(store=store, config=sync_cfg)
 
-        if enroll_code and enroll_code.strip():
-            logger.info("Đang ghép đôi thiết bị với OGK-Server (%s)...", cfg.server_base_url)
-            host_name = socket.gethostname()
-            raw_fp = f"{host_name}-{uuid.getnode():012x}"
-            res = sync_client.enroll(
-                enroll_code.strip().upper(),
-                raw_fp,
-                hostname=host_name,
-            )
-            logger.info(
-                "Ghép đôi thành công! device_id=%s, child_id=%s",
-                res.credentials.device_id,
-                res.credentials.child_id,
-            )
+    try:
+        hmac_secret = os.getenv("OGK_POLICY_HMAC_SECRET", "").strip()
+        pins, cert_path = resolve_tls_pin_and_cert(cfg, project_root=project_root)
+        verify_ca = resolve_verify_ca(cert_path)
+
+        raw_hb_env = os.getenv("OGK_HEARTBEAT_INTERVAL_SEC", "").strip()
+        if heartbeat_interval_sec is not None:
+            resolved_hb_sec = float(heartbeat_interval_sec)
+        elif raw_hb_env:
             try:
-                pol_res = sync_client.fetch_and_apply_policy()
-                logger.info("Đã tải chính sách v%s từ OGK-Server.", pol_res.policy.policy_version)
-            except Exception as exc:
-                logger.warning("Chưa tải được chính sách đầu tiên (%s); sẽ tự đồng bộ ở nhịp heartbeat.", exc)
-        elif store.load_credentials() is not None:
-            try:
-                pol_res = sync_client.fetch_and_apply_policy()
-                logger.info("Đã đồng bộ chính sách v%s từ OGK-Server.", pol_res.policy.policy_version)
-            except Exception as exc:
-                logger.warning("Khởi động ngoại tuyến (chưa gọi được OGK-Server: %s) -> dùng cache LocalStore.", exc)
+                resolved_hb_sec = max(1.0, float(raw_hb_env))
+            except ValueError:
+                resolved_hb_sec = 5.0 if cfg.dev_mode else 60.0
         else:
-            logger.warning(
-                "Thiết bị CHƯA ghép đôi với OGK-Server! Mở Dashboard %s -> tạo mã ghép đôi 8 ký tự rồi chạy:\n"
-                "    python -m agent.os_tray.win_service --console --enroll-code <MA_8_KY_TU>",
-                cfg.server_base_url,
+            resolved_hb_sec = 5.0 if cfg.dev_mode else 60.0
+
+        resolved_fb_sec = (
+            float(feedback_poll_interval_sec)
+            if feedback_poll_interval_sec is not None
+            else (3.0 if cfg.dev_mode else 15.0)
+        )
+
+        sync_mode = "offline"
+        sync_status_reason = ""
+        creds = None
+        cred_read_error: str | None = None
+        try:
+            creds = store.load_credentials()
+        except (SecretProtectionError, LocalStoreError) as exc:
+            cred_read_error = str(exc)
+            logger.error(
+                "Chế độ ngoại tuyến: không giải mã được thông tin ghép đôi trong %s (%s). "
+                "Nếu chạy Windows Service (LocalSystem, OGK_DEV_MODE=0), hãy ghép đôi lại dưới quyền "
+                "Administrator với OGK_DEV_MODE=0 để dùng DPAPI phạm vi máy (dpapi_machine).",
+                store.db_path,
+                exc,
             )
 
-        if store.load_credentials() is not None:
-            live_bridge = LiveServerBridge(
+        if offline_only:
+            sync_status_reason = "Chế độ ngoại tuyến theo cấu hình (--offline / offline_only=True)."
+            logger.info("OGK-Agent: %s", sync_status_reason)
+        elif not hmac_secret or not pins:
+            missing: list[str] = []
+            if not hmac_secret:
+                missing.append("OGK_POLICY_HMAC_SECRET")
+            if not pins:
+                missing.append("OGK_PINNED_CERT_SHA256")
+            sync_status_reason = (
+                f"Chế độ ngoại tuyến: thiếu cấu hình đồng bộ bắt buộc ({', '.join(missing)}) "
+                f"-> chỉ chạy bảo vệ cục bộ với chính sách cache/mặc định."
+            )
+            logger.warning("OGK-Agent: %s", sync_status_reason)
+        elif cred_read_error is not None and not (enroll_code and enroll_code.strip()):
+            sync_status_reason = (
+                f"Chế độ ngoại tuyến: không giải mã được thông tin ghép đôi trong {store.db_path} "
+                f"({cred_read_error})."
+            )
+        else:
+            sync_cfg = SyncClientConfig(
                 base_url=cfg.server_base_url,
                 pinned_cert_sha256=pins,
-                store=store,
-                sync_client=sync_client,
+                hmac_secret=hmac_secret,
                 ca_cert_path=cert_path,
-                verify_ca=False if cert_path is None else True,
-                feedback_poll_interval_sec=3.0 if cfg.dev_mode else 15.0,
+                verify_ca=verify_ca,
+                heartbeat_interval_sec=resolved_hb_sec,
             )
-        else:
-            sync_client.close()
-            sync_client = None
-    elif not offline_only:
-        logger.warning(
-            "Thiếu OGK_POLICY_HMAC_SECRET hoặc chứng chỉ TLS (server/.certs/server.crt) -> chạy chế độ cục bộ."
+            sync_client = SyncClient(store=store, config=sync_cfg)
+
+            if enroll_code and enroll_code.strip():
+                logger.info("Đang ghép đôi thiết bị với OGK-Server (%s)...", cfg.server_base_url)
+                host_name = socket.gethostname()
+                raw_fp = f"{host_name}-{uuid.getnode():012x}"
+                res = sync_client.enroll(
+                    enroll_code.strip().upper(),
+                    raw_fp,
+                    hostname=host_name,
+                )
+                creds = res.credentials
+                logger.info(
+                    "Ghép đôi thành công! device_id=%s, child_id=%s, dpapi=%s",
+                    creds.device_id,
+                    creds.child_id,
+                    creds.protection_scheme,
+                )
+                try:
+                    pol_res = sync_client.fetch_and_apply_policy()
+                    logger.info("Đã tải chính sách v%s từ OGK-Server.", pol_res.policy.policy_version)
+                except Exception as exc:
+                    logger.warning(
+                        "Chưa tải được chính sách đầu tiên (%s); sẽ tự đồng bộ ở nhịp heartbeat.",
+                        exc,
+                    )
+            elif creds is not None:
+                try:
+                    pol_res = sync_client.fetch_and_apply_policy()
+                    logger.info(
+                        "Đã đồng bộ chính sách v%s từ OGK-Server (device_id=%s).",
+                        pol_res.policy.policy_version,
+                        creds.device_id,
+                    )
+                except Exception as exc:
+                    logger.warning(
+                        "Khởi động ngoại tuyến tạm thời (chưa kết nối được OGK-Server: %s) -> "
+                        "dùng cache LocalStore; SyncClient và WSS vẫn chạy để tự đồng bộ lại.",
+                        exc,
+                    )
+            else:
+                sync_status_reason = (
+                    f"Chế độ ngoại tuyến: thiết bị chưa ghép đôi trong {store.db_path}. "
+                    f"Hãy mở Dashboard {cfg.server_base_url} tạo mã ghép đôi 8 ký tự rồi chạy "
+                    f"'python -m agent.os_tray.win_service --console --enroll-code <MA_8_KY_TU>'."
+                )
+                logger.warning("OGK-Agent: %s", sync_status_reason)
+
+            if creds is not None:
+                live_bridge = LiveServerBridge(
+                    base_url=cfg.server_base_url,
+                    pinned_cert_sha256=pins,
+                    store=store,
+                    sync_client=sync_client,
+                    ca_cert_path=cert_path,
+                    verify_ca=verify_ca,
+                    feedback_poll_interval_sec=resolved_fb_sec,
+                )
+                sync_mode = "online"
+                sync_status_reason = (
+                    f"Chế độ trực tuyến: SyncClient + WSS đã sẵn sàng "
+                    f"(device_id={creds.device_id}, server={cfg.server_base_url}, "
+                    f"protection={creds.protection_scheme}, cert={'có' if cert_path else 'pin-only'})."
+                )
+                logger.info("OGK-Agent: %s", sync_status_reason)
+            else:
+                sync_client.close()
+                sync_client = None
+
+        device_id = creds.device_id if creds is not None else "dev-local"
+        policy = load_bootstrap_policy(store=store, hmac_secret=hmac_secret or None)
+
+        orch = OgkAgentOrchestrator(
+            config=cfg,
+            policy=policy,
+            device_id=device_id,
+            local_store=store,
+            sync_client=sync_client if creds is not None else None,
+            live_bridge=live_bridge if creds is not None else None,
+            enable_dns=enable_dns,
+            dns_port=dns_port,
+            ipc_port=ipc_port,
+            process_backend=process_backend,
+            strict_stop_on_missing_tray=effective_strict_tray,
+            sync_mode=sync_mode,
+            sync_status_reason=sync_status_reason,
         )
-
-    creds = store.load_credentials()
-    device_id = creds.device_id if creds is not None else "dev-local"
-    policy = load_bootstrap_policy(store=store, hmac_secret=hmac_secret or None)
-
-    orch = OgkAgentOrchestrator(
-        config=cfg,
-        policy=policy,
-        device_id=device_id,
-        local_store=store,
-        sync_client=sync_client if creds is not None else None,
-        live_bridge=live_bridge if creds is not None else None,
-        enable_dns=enable_dns,
-    )
-    orch._owns_store = True
-    return orch, sync_client
+        orch._owns_store = True
+        return orch, sync_client
+    except Exception:
+        if live_bridge is not None:
+            try:
+                live_bridge.stop()
+            except Exception:
+                pass
+        if sync_client is not None:
+            try:
+                sync_client.close()
+            except Exception:
+                pass
+        try:
+            store.close()
+        except Exception:
+            pass
+        raise
 
 
 def main() -> None:
@@ -1020,11 +1293,12 @@ def main() -> None:
             enable_dns=args.with_dns,
             enroll_code=args.enroll_code,
             offline_only=args.offline,
+            service_mode=False,
+            strict_stop_on_missing_tray=False,
         )
-        # Bật chế độ không dừng dịch vụ nếu chưa mở Tray UI trong lúc người dùng đang thao tác mở Terminal 3
-        orch._strict_stop_on_missing_tray = False
         logger.info(
-            "Khởi chạy OGK-Agent console (device_id=%s, child_id=%s, IPC=%s:%s, server=%s)...",
+            "Khởi chạy OGK-Agent console (mode=%s, device_id=%s, child_id=%s, IPC=%s:%s, server=%s)...",
+            orch.sync_mode,
             orch._device_id,
             orch.time_enforcer.child_id,
             orch._config.ipc_host,

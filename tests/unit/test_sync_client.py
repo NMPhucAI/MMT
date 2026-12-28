@@ -684,6 +684,111 @@ class TestSyncClient(unittest.TestCase):
                         self.assertIsNone(store.get_policy_info())
                         self.assertEqual(applied_ids[-1], "pol-default-6-11")
 
+    def test_09b_heartbeat_deduplicates_policy_fetch_across_version_and_sync_command(self) -> None:
+        from agent.net_sync.dns_engine import load_default_policy_6_11
+        from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
+        from agent.net_sync.sync_client import SyncClient, SyncClientConfig, SyncNetworkError
+        from agent.shared.contracts import UrgentCommandType
+
+        protector = AesGcmSecretProtector(b"K" * 32)
+        with tempfile.TemporaryDirectory() as tmp:
+            cert = generate_self_signed_cert(Path(tmp))
+            with MockSyncServer(hmac_secret="sync-secret", cert_material=cert) as server:
+                code = server.issue_enroll_code(child_id="child-demo-binh", code="DEDUP123")
+                cfg = SyncClientConfig(
+                    base_url=server.base_url,
+                    pinned_cert_sha256=(server.cert_sha256,),
+                    hmac_secret="sync-secret",
+                    ca_cert_path=server.cert_path,
+                )
+                applied_versions: list[int] = []
+                seen_cmds: list[str] = []
+                fetch_calls = 0
+
+                with LocalStore(":memory:", protector=protector) as store:
+                    with SyncClient(
+                        cfg,
+                        store,
+                        on_policy_updated=lambda p: applied_versions.append(p.policy_version),
+                        on_command=lambda cmd: seen_cmds.append(str(cmd["cmd_type"])),
+                    ) as sync:
+                        enrolled = sync.enroll(code, raw_fingerprint="hw-dedup", hostname="WIN11-DEDUP")
+                        sync.fetch_and_apply_policy()
+                        applied_versions.clear()
+
+                        orig_fetch = sync.fetch_and_apply_policy
+
+                        def _counting_fetch(*args: object, **kwargs: object) -> object:
+                            nonlocal fetch_calls
+                            fetch_calls += 1
+                            return orig_fetch(*args, **kwargs)  # type: ignore[arg-type]
+
+                        sync.fetch_and_apply_policy = _counting_fetch  # type: ignore[method-assign]
+
+                        # 1) Phiên bản tăng (v1 -> v2) KÈM lệnh sync_policy_now trong cùng 1 Heartbeat -> chỉ tải & áp dụng 1 lần
+                        pol_v2 = load_default_policy_6_11()
+                        pol_v2.policy_version = 2
+                        pol_v2.child_id = "child-demo-binh"
+                        server.set_policy(pol_v2)
+                        server.queue_command(
+                            enrolled.credentials.device_id,
+                            UrgentCommandType.SYNC_POLICY_NOW.value,
+                            params={"policy_version": 2},
+                        )
+
+                        hb1 = sync.send_heartbeat(used_sec_today=60)
+                        self.assertTrue(hb1.policy_updated)
+                        self.assertEqual(fetch_calls, 1)
+                        self.assertEqual(applied_versions, [2])
+                        self.assertEqual(seen_cmds, [UrgentCommandType.SYNC_POLICY_NOW.value])
+
+                        # 2) Không tăng phiên bản nhưng có 2 lệnh sync_policy_now liên tiếp -> vẫn đồng bộ cưỡng bức đúng 1 lần
+                        seen_cmds.clear()
+                        server.queue_command(
+                            enrolled.credentials.device_id,
+                            UrgentCommandType.SYNC_POLICY_NOW.value,
+                            params={"policy_version": 2},
+                        )
+                        server.queue_command(
+                            enrolled.credentials.device_id,
+                            UrgentCommandType.SYNC_POLICY_NOW.value,
+                            params={"policy_version": 2},
+                        )
+
+                        hb2 = sync.send_heartbeat(used_sec_today=120)
+                        self.assertTrue(hb2.policy_updated)
+                        self.assertEqual(fetch_calls, 2)
+                        self.assertEqual(applied_versions, [2, 2])
+                        self.assertEqual(len(seen_cmds), 2)
+
+                        # 3) Thử lại sau lỗi mạng khi tải v3 -> Heartbeat kế tiếp vẫn tải lại thành công đúng 1 lần
+                        pol_v3 = load_default_policy_6_11()
+                        pol_v3.policy_version = 3
+                        pol_v3.child_id = "child-demo-binh"
+                        server.set_policy(pol_v3)
+                        server.queue_command(
+                            enrolled.credentials.device_id,
+                            UrgentCommandType.SYNC_POLICY_NOW.value,
+                            params={"policy_version": 3},
+                        )
+
+                        fail_once = {"flag": True}
+
+                        def _flaky_fetch(*args: object, **kwargs: object) -> object:
+                            if fail_once["flag"]:
+                                fail_once["flag"] = False
+                                raise SyncNetworkError("simulated transient network failure")
+                            return _counting_fetch(*args, **kwargs)
+
+                        sync.fetch_and_apply_policy = _flaky_fetch  # type: ignore[method-assign]
+                        with self.assertRaises(SyncNetworkError):
+                            sync.send_heartbeat(used_sec_today=150)
+
+                        hb3 = sync.send_heartbeat(used_sec_today=180)
+                        self.assertTrue(hb3.policy_updated)
+                        self.assertEqual(fetch_calls, 3)
+                        self.assertEqual(applied_versions, [2, 2, 3])
+
     def test_10_flush_events_requeues_on_failure_and_deduplicates_on_retry(self) -> None:
         from agent.net_sync.local_store import AesGcmSecretProtector, LocalStore
         from agent.net_sync.sync_client import SyncClient, SyncClientConfig, SyncNetworkError

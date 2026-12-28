@@ -365,14 +365,21 @@ class TestTv2IntegrationIt02It04(unittest.TestCase):
                                     tray = TrayUiController(ipc_client, pid=5050)
                                     self.assertTrue(tray.send_heartbeat(tray_visible=True))
 
-                                    # 3) Trẻ bấm "Xin thêm giờ" trên Tray UI -> chuyển tiếp thẳng lên Server TV3
+                                    # 3) Trẻ bấm "Xin thêm giờ" kèm lời nhắn trên Tray UI -> chuyển tiếp thẳng lên Server TV3
                                     req = tray.submit_extra_time(
                                         minutes=15,
                                         reason_code="finish_homework",
                                         note="Con đang làm nốt bài Toán",
                                     )
                                     fb_list = parent.get(f"/children/{child_id}/feedback").json()
-                                    self.assertTrue(any(f["request_id"] == req["request_id"] and f["status"] == "pending" for f in fb_list))
+                                    matched_fb = next(
+                                        (f for f in fb_list if f["request_id"] == req["request_id"] and f["status"] == "pending"),
+                                        None,
+                                    )
+                                    self.assertIsNotNone(matched_fb)
+                                    assert matched_fb is not None
+                                    self.assertIn("Con đang làm nốt bài Toán", matched_fb["reason_code"])
+                                    self.assertLessEqual(len(matched_fb["reason_code"]), 64)
 
                                     # 4) Phụ huynh bấm Duyệt trên TV3 -> WSS đẩy +15p xuống Tray UI < 3 giây
                                     rem_before = tray.poll_updates().status["remaining_seconds"]
@@ -401,6 +408,493 @@ class TestTv2IntegrationIt02It04(unittest.TestCase):
                                     self.assertFalse(ok_bad)
                                     ok_good, _ = tray.submit_uninstall(parent_password=parent_pwd, reason="Kiểm thử E2E")
                                     self.assertTrue(ok_good)
+            finally:
+                server.should_exit = True
+                srv_thread.join(timeout=5.0)
+
+    def test_heartbeat_single_policy_fetch_and_apply_across_tv1_tv2_tv3(self) -> None:
+        """Tái hiện lỗi 2: 1 PUT chính sách + 1 Heartbeat (tắt WSS) chỉ tải và áp dụng đúng 1 lần trên TV1+TV2+TV3."""
+        import os
+        import secrets
+        import socket
+        import ssl
+        import threading
+
+        import httpx
+        import uvicorn
+
+        from server.app import create_app
+        from server.config import ServerSettings
+        from server.tls_cert import generate_server_tls_cert
+
+        with tempfile.TemporaryDirectory(prefix="ogk_hb_dedup_") as tmp:
+            tmp_path = Path(tmp)
+            cert_info = generate_server_tls_cert(tmp_path / "certs")
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("127.0.0.1", 0))
+                port = int(s.getsockname()[1])
+
+            base_url = f"https://127.0.0.1:{port}"
+            hmac_secret = secrets.token_urlsafe(32)
+            settings = ServerSettings(
+                dev_mode=True,
+                host="127.0.0.1",
+                port=port,
+                db_url=f"sqlite:///{(tmp_path / 'srv.db').as_posix()}",
+                policy_hmac_secret=hmac_secret,
+                aes_gcm_key=os.urandom(32),
+                jwt_secret=secrets.token_urlsafe(32),
+                tls_cert_path=cert_info.cert_path,
+                tls_key_path=cert_info.key_path,
+                cookie_secure=True,
+            )
+            app = create_app(settings)
+            uv_cfg = uvicorn.Config(
+                app=app,
+                host="127.0.0.1",
+                port=port,
+                ssl_certfile=str(cert_info.cert_path),
+                ssl_keyfile=str(cert_info.key_path),
+                ssl_version=ssl.PROTOCOL_TLS_SERVER,
+                log_level="warning",
+            )
+            server = uvicorn.Server(uv_cfg)
+            srv_thread = threading.Thread(target=server.run, name="ogk-hb-dedup-srv", daemon=True)
+            srv_thread.start()
+
+            ssl_ctx = ssl.create_default_context(cafile=str(cert_info.cert_path))
+            ssl_ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+            try:
+                deadline = time.monotonic() + 10.0
+                while not server.started and time.monotonic() < deadline:
+                    time.sleep(0.05)
+
+                with httpx.Client(base_url=base_url, verify=ssl_ctx, trust_env=False, timeout=5.0) as parent:
+                    parent_pwd = "DongHanhCungCon#2026"
+                    self.assertEqual(
+                        parent.post(
+                            "/auth/register",
+                            json={"email": "hb.dedup@ogk.local", "display_name": "Bố Minh", "password": parent_pwd},
+                        ).status_code,
+                        201,
+                    )
+                    r_login = parent.post(
+                        "/auth/login",
+                        json={"email": "hb.dedup@ogk.local", "password": parent_pwd},
+                    )
+                    self.assertEqual(r_login.status_code, 200)
+                    hdrs = {"X-CSRF-Token": r_login.json()["csrf_token"]}
+
+                    r_child = parent.post(
+                        "/children",
+                        headers=hdrs,
+                        json={"display_name": "Bé Bình", "age_group": "6-11"},
+                    )
+                    self.assertEqual(r_child.status_code, 201)
+                    child_id = r_child.json()["id"]
+
+                    r_code = parent.post(
+                        "/enroll/codes",
+                        headers=hdrs,
+                        json={"child_id": child_id, "parent_consent_confirmed": True},
+                    )
+                    self.assertEqual(r_code.status_code, 200)
+                    enroll_code = r_code.json()["enroll_code"]
+
+                    cfg = _dev_config(tmp_path / "agent_data", server_url=base_url)
+                    with LocalStore(db_path=cfg.data_dir / "ogk_agent.sqlite3", dev_mode=True) as store:
+                        sync_cfg = SyncClientConfig(
+                            base_url=base_url,
+                            pinned_cert_sha256=(cert_info.sha256_der_hex,),
+                            hmac_secret=hmac_secret,
+                            ca_cert_path=cert_info.cert_path,
+                            verify_ca=True,
+                            heartbeat_interval_sec=60.0,
+                        )
+                        with SyncClient(store=store, config=sync_cfg) as sync_client:
+                            enroll_res = sync_client.enroll(
+                                enroll_code,
+                                "hb-dedup-win11-fp",
+                                hostname="WIN11-HB-DEDUP",
+                            )
+                            pol_v1 = sync_client.fetch_and_apply_policy().policy
+
+                            with OgkAgentOrchestrator(
+                                config=cfg,
+                                policy=pol_v1,
+                                device_id=enroll_res.credentials.device_id,
+                                local_store=store,
+                                sync_client=sync_client,
+                                live_bridge=None,  # Tắt WSS để kiểm chứng thuần luồng Heartbeat
+                                enable_dns=True,
+                                dns_port=0,
+                                ipc_port=0,
+                                process_backend=_EmptyProcessBackend(),
+                            ) as orch:
+                                assert orch.dns_proxy is not None
+                                # Dừng luồng nền heartbeat để chủ động gọi đúng 1 nhịp send_heartbeat() không bị race
+                                sync_client.stop()
+
+                                fetch_calls = 0
+                                te_versions: list[int] = []
+                                app_versions: list[int] = []
+                                dns_versions: list[int] = []
+
+                                orig_fetch = sync_client.fetch_and_apply_policy
+                                orig_te_upd = orch.time_enforcer.update_policy
+                                orig_app_upd = orch.app_controller.update_policy
+                                orig_dns_upd = orch.dns_proxy.update_policy
+
+                                def _wrapped_fetch(*args: object, **kwargs: object) -> object:
+                                    nonlocal fetch_calls
+                                    fetch_calls += 1
+                                    return orig_fetch(*args, **kwargs)  # type: ignore[arg-type]
+
+                                def _wrapped_te(p: PolicyPayload) -> None:
+                                    te_versions.append(p.policy_version)
+                                    orig_te_upd(p)
+
+                                def _wrapped_app(p: PolicyPayload) -> None:
+                                    app_versions.append(p.policy_version)
+                                    orig_app_upd(p)
+
+                                def _wrapped_dns(p: PolicyPayload) -> None:
+                                    dns_versions.append(p.policy_version)
+                                    orig_dns_upd(p)
+
+                                sync_client.fetch_and_apply_policy = _wrapped_fetch  # type: ignore[method-assign]
+                                orch.time_enforcer.update_policy = _wrapped_te  # type: ignore[method-assign]
+                                orch.app_controller.update_policy = _wrapped_app  # type: ignore[method-assign]
+                                orch.dns_proxy.update_policy = _wrapped_dns  # type: ignore[method-assign]
+
+                                # 1) Phụ huynh lưu chính sách mới (117 phút) -> TV3 tăng v2 + xếp lệnh sync_policy_now
+                                pol_payload = parent.get(f"/children/{child_id}/policy").json()["payload"]
+                                base_put = {
+                                    "offline_expiry_days": pol_payload["offline_expiry_days"],
+                                    "offline_mode": pol_payload["offline_mode"],
+                                    "weekday_quota_min": 117,
+                                    "weekend_quota_min": pol_payload["weekend_quota_min"],
+                                    "category_budgets_min": pol_payload["category_budgets_min"],
+                                    "weekly_schedule_7x48": pol_payload["weekly_schedule_7x48"],
+                                    "enforce_safesearch": pol_payload["enforce_safesearch"],
+                                    "block_doh_endpoints": pol_payload["block_doh_endpoints"],
+                                    "blocked_categories": pol_payload["blocked_categories"],
+                                    "domain_rules": pol_payload["domain_rules"],
+                                    "app_rules": pol_payload["app_rules"],
+                                }
+                                r_put = parent.put(
+                                    f"/children/{child_id}/policy",
+                                    headers=hdrs,
+                                    json=base_put,
+                                )
+                                self.assertEqual(r_put.status_code, 200)
+
+                                hb = sync_client.send_heartbeat(used_sec_today=0)
+                                self.assertTrue(hb.policy_updated)
+                                self.assertEqual(fetch_calls, 1)
+                                self.assertEqual(te_versions, [2])
+                                self.assertEqual(app_versions, [2])
+                                self.assertEqual(dns_versions, [2])
+                                cached = store.load_policy(hmac_secret)
+                                self.assertIsNotNone(cached)
+                                assert cached is not None
+                                self.assertEqual(cached.payload.policy_version, 2)
+                                self.assertEqual(cached.payload.weekday_quota_min, 117)
+
+                                # 2) Lệnh sync_policy_now độc lập qua WSS (handle_urgent_command trực tiếp) vẫn tải & áp dụng 1 lần
+                                orch.handle_urgent_command(
+                                    {"cmd_type": UrgentCommandType.SYNC_POLICY_NOW.value}
+                                )
+                                self.assertEqual(fetch_calls, 2)
+                                self.assertEqual(te_versions, [2, 2])
+                                self.assertEqual(app_versions, [2, 2])
+                                self.assertEqual(dns_versions, [2, 2])
+
+                                # 3) Thay đổi chính sách tiếp lên v3 -> Heartbeat kế tiếp tải đúng 1 lần nữa
+                                r_put_v3 = parent.put(
+                                    f"/children/{child_id}/policy",
+                                    headers=hdrs,
+                                    json={**base_put, "weekday_quota_min": 105},
+                                )
+                                self.assertEqual(r_put_v3.status_code, 200)
+                                hb_v3 = sync_client.send_heartbeat(used_sec_today=0)
+                                self.assertTrue(hb_v3.policy_updated)
+                                self.assertEqual(fetch_calls, 3)
+                                self.assertEqual(te_versions, [2, 2, 3])
+                                self.assertEqual(app_versions, [2, 2, 3])
+                                self.assertEqual(dns_versions, [2, 2, 3])
+            finally:
+                server.should_exit = True
+                srv_thread.join(timeout=5.0)
+
+    def test_service_factory_live_sync_wss_heartbeat_and_restart(self) -> None:
+        """Kiểm chứng lỗi 1: build_live_orchestrator_from_env(service_mode=True) tự khởi tạo SyncClient+WSS+DNS và đồng bộ sau khởi động lại."""
+        import os
+        import secrets
+        import socket
+        import ssl
+        import threading
+        from unittest.mock import patch
+
+        import httpx
+        import uvicorn
+
+        from agent.net_sync.dns_proxy import query_dns
+        from agent.os_tray.win_service import build_live_orchestrator_from_env
+        from server.app import create_app
+        from server.config import ServerSettings
+        from server.tls_cert import generate_server_tls_cert
+
+        with tempfile.TemporaryDirectory(prefix="ogk_svc_e2e_") as tmp:
+            tmp_path = Path(tmp)
+            cert_info = generate_server_tls_cert(tmp_path / "certs")
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("127.0.0.1", 0))
+                port = int(s.getsockname()[1])
+
+            base_url = f"https://127.0.0.1:{port}"
+            hmac_secret = secrets.token_urlsafe(32)
+            settings = ServerSettings(
+                dev_mode=True,
+                host="127.0.0.1",
+                port=port,
+                db_url=f"sqlite:///{(tmp_path / 'srv.db').as_posix()}",
+                policy_hmac_secret=hmac_secret,
+                aes_gcm_key=os.urandom(32),
+                jwt_secret=secrets.token_urlsafe(32),
+                tls_cert_path=cert_info.cert_path,
+                tls_key_path=cert_info.key_path,
+                cookie_secure=True,
+            )
+            app = create_app(settings)
+            uv_cfg = uvicorn.Config(
+                app=app,
+                host="127.0.0.1",
+                port=port,
+                ssl_certfile=str(cert_info.cert_path),
+                ssl_keyfile=str(cert_info.key_path),
+                ssl_version=ssl.PROTOCOL_TLS_SERVER,
+                log_level="warning",
+            )
+            server = uvicorn.Server(uv_cfg)
+            srv_thread = threading.Thread(target=server.run, name="ogk-svc-e2e-srv", daemon=True)
+            srv_thread.start()
+
+            ssl_ctx = ssl.create_default_context(cafile=str(cert_info.cert_path))
+            ssl_ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+            try:
+                deadline = time.monotonic() + 10.0
+                while not server.started and time.monotonic() < deadline:
+                    time.sleep(0.05)
+
+                with httpx.Client(base_url=base_url, verify=ssl_ctx, trust_env=False, timeout=5.0) as parent:
+                    parent_pwd = "DongHanhCungCon#2026"
+                    self.assertEqual(
+                        parent.post(
+                            "/auth/register",
+                            json={"email": "svc.e2e@ogk.local", "display_name": "Mẹ Lan", "password": parent_pwd},
+                        ).status_code,
+                        201,
+                    )
+                    r_login = parent.post(
+                        "/auth/login",
+                        json={"email": "svc.e2e@ogk.local", "password": parent_pwd},
+                    )
+                    self.assertEqual(r_login.status_code, 200)
+                    hdrs = {"X-CSRF-Token": r_login.json()["csrf_token"]}
+
+                    child_id = parent.post(
+                        "/children",
+                        headers=hdrs,
+                        json={"display_name": "Bé Bình", "age_group": "6-11"},
+                    ).json()["id"]
+                    enroll_code = parent.post(
+                        "/enroll/codes",
+                        headers=hdrs,
+                        json={"child_id": child_id, "parent_consent_confirmed": True},
+                    ).json()["enroll_code"]
+
+                    agent_data = tmp_path / "svc_data"
+                    svc_env = {
+                        "OGK_DEV_MODE": "1",
+                        "OGK_DATA_DIR": str(agent_data),
+                        "OGK_SERVER_BASE_URL": base_url,
+                        "OGK_POLICY_HMAC_SECRET": hmac_secret,
+                        "OGK_PINNED_CERT_SHA256": cert_info.sha256_der_hex,
+                        "OGK_CA_CERT_PATH": str(cert_info.cert_path),
+                        "OGK_TLS_CERT_PATH": "",
+                        "OGK_HEARTBEAT_INTERVAL_SEC": "1.0",
+                    }
+
+                    with patch.dict(os.environ, svc_env, clear=False):
+                        # 1) Ghép đôi lần đầu qua hàm dựng chung (giống bước cài đặt trên VM)
+                        orch0, sync0 = build_live_orchestrator_from_env(
+                            enable_dns=False,
+                            enroll_code=enroll_code,
+                            project_root=tmp_path,
+                            ipc_port=0,
+                            process_backend=_EmptyProcessBackend(),
+                        )
+                        try:
+                            self.assertEqual(orch0.sync_mode, "online")
+                            dev_id = orch0._device_id
+                        finally:
+                            orch0.stop()
+                            if sync0 is not None:
+                                sync0.close()
+
+                        # 2) Khởi động bằng đường service_mode=True (không truyền sẵn sync_client/live_bridge)
+                        orch1, sync1 = build_live_orchestrator_from_env(
+                            enable_dns=True,
+                            project_root=tmp_path,
+                            service_mode=True,
+                            strict_stop_on_missing_tray=False,
+                            ipc_port=0,
+                            dns_port=0,
+                            heartbeat_interval_sec=1.0,
+                            feedback_poll_interval_sec=1.0,
+                            process_backend=_EmptyProcessBackend(),
+                        )
+                        try:
+                            self.assertEqual(orch1.sync_mode, "online")
+                            self.assertIsNotNone(orch1.sync_client)
+                            self.assertIsNotNone(orch1._live_bridge)
+                            self.assertIsNotNone(orch1.dns_proxy)
+                            orch1.start(run_background_loop=False)
+
+                            # Chờ WSS kết nối
+                            ws_end = time.monotonic() + 5.0
+                            while orch1._live_bridge and not orch1._live_bridge.ws_connected and time.monotonic() < ws_end:
+                                time.sleep(0.05)
+                            self.assertTrue(orch1._live_bridge is not None and orch1._live_bridge.ws_connected)
+
+                            # Lưu thay đổi từ Dashboard -> kiểm tra SQLite, DNS Proxy và TimeEnforcer đều cập nhật lên v2
+                            cur_pol = parent.get(f"/children/{child_id}/policy").json()["payload"]
+                            new_rules = list(cur_pol["domain_rules"]) + [
+                                {
+                                    "domain": "blocked-svc-test.org",
+                                    "category": "inappropriate",
+                                    "allowed": False,
+                                    "reason": "Kiểm thử dịch vụ Windows",
+                                    "set_by": "Mẹ Lan",
+                                }
+                            ]
+                            base_svc_put = {
+                                "offline_expiry_days": cur_pol["offline_expiry_days"],
+                                "offline_mode": cur_pol["offline_mode"],
+                                "weekday_quota_min": 88,
+                                "weekend_quota_min": cur_pol["weekend_quota_min"],
+                                "category_budgets_min": cur_pol["category_budgets_min"],
+                                "weekly_schedule_7x48": cur_pol["weekly_schedule_7x48"],
+                                "enforce_safesearch": cur_pol["enforce_safesearch"],
+                                "block_doh_endpoints": cur_pol["block_doh_endpoints"],
+                                "blocked_categories": cur_pol["blocked_categories"],
+                                "domain_rules": new_rules,
+                                "app_rules": cur_pol["app_rules"],
+                            }
+                            self.assertEqual(
+                                parent.put(
+                                    f"/children/{child_id}/policy",
+                                    headers=hdrs,
+                                    json=base_svc_put,
+                                ).status_code,
+                                200,
+                            )
+
+                            sync_end = time.monotonic() + 5.0
+                            while time.monotonic() < sync_end:
+                                if orch1.time_enforcer.get_status().policy_version >= 2:
+                                    break
+                                time.sleep(0.05)
+
+                            self.assertEqual(orch1.time_enforcer.get_status().policy_version, 2)
+                            cached_v2 = orch1.store.load_policy(hmac_secret)
+                            self.assertIsNotNone(cached_v2)
+                            assert cached_v2 is not None
+                            self.assertEqual(cached_v2.payload.policy_version, 2)
+                            self.assertEqual(cached_v2.payload.weekday_quota_min, 88)
+                            assert orch1.dns_proxy is not None
+                            dns_host, dns_port = orch1.dns_proxy.address
+                            dns_reply = query_dns("blocked-svc-test.org", dns_host, dns_port, tcp=False, timeout=2.0)
+                            self.assertEqual(dns_reply.header.rcode, 3)
+
+                            # Lệnh khẩn +15 phút qua WSS
+                            rem_before = orch1.time_enforcer.get_status().remaining_seconds
+                            r_cmd = parent.post(
+                                "/commands/urgent",
+                                headers=hdrs,
+                                json={
+                                    "child_id": child_id,
+                                    "device_id": dev_id,
+                                    "cmd_type": UrgentCommandType.ADD_TIME_15M.value,
+                                    "params": {"minutes": 15},
+                                },
+                            )
+                            self.assertIn(r_cmd.status_code, (200, 201))
+                            cmd_end = time.monotonic() + 5.0
+                            while time.monotonic() < cmd_end:
+                                if orch1.time_enforcer.get_status().remaining_seconds >= rem_before + 900:
+                                    break
+                                time.sleep(0.05)
+                            self.assertGreaterEqual(
+                                orch1.time_enforcer.get_status().remaining_seconds,
+                                rem_before + 900,
+                            )
+
+                            # Ngắt WSS để kiểm chứng Heartbeat dự phòng đồng bộ chính sách v3
+                            assert orch1._live_bridge is not None
+                            orch1._live_bridge.stop()
+                            self.assertFalse(orch1._live_bridge.ws_connected)
+
+                            self.assertEqual(
+                                parent.put(
+                                    f"/children/{child_id}/policy",
+                                    headers=hdrs,
+                                    json={**base_svc_put, "weekday_quota_min": 77},
+                                ).status_code,
+                                200,
+                            )
+                            hb_end = time.monotonic() + 5.0
+                            while time.monotonic() < hb_end:
+                                if orch1.time_enforcer.get_status().policy_version >= 3:
+                                    break
+                                time.sleep(0.05)
+                            self.assertEqual(orch1.time_enforcer.get_status().policy_version, 3)
+                        finally:
+                            orch1.stop()
+                            if sync1 is not None:
+                                sync1.close()
+
+                        # 3) Khởi động lại service trên cùng thư mục dữ liệu -> tiếp tục đồng bộ chính sách mới v4
+                        self.assertEqual(
+                            parent.put(
+                                f"/children/{child_id}/policy",
+                                headers=hdrs,
+                                json={**base_svc_put, "weekday_quota_min": 66},
+                            ).status_code,
+                            200,
+                        )
+                        orch2, sync2 = build_live_orchestrator_from_env(
+                            enable_dns=True,
+                            project_root=tmp_path,
+                            service_mode=True,
+                            strict_stop_on_missing_tray=False,
+                            ipc_port=0,
+                            dns_port=0,
+                            heartbeat_interval_sec=1.0,
+                            process_backend=_EmptyProcessBackend(),
+                        )
+                        try:
+                            self.assertEqual(orch2.sync_mode, "online")
+                            self.assertEqual(orch2.time_enforcer.get_status().policy_version, 4)
+                            cached_v4 = orch2.store.load_policy(hmac_secret)
+                            self.assertIsNotNone(cached_v4)
+                            assert cached_v4 is not None
+                            self.assertEqual(cached_v4.payload.weekday_quota_min, 66)
+                        finally:
+                            orch2.stop()
+                            if sync2 is not None:
+                                sync2.close()
             finally:
                 server.should_exit = True
                 srv_thread.join(timeout=5.0)
