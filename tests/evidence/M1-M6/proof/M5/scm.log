@@ -1,0 +1,70 @@
+2026-12-28 16:37:37,287 172 httpx HTTP Request: GET https://127.0.0.1:28443/policy "HTTP/1.1 200 OK"
+2026-12-28 16:37:37,313 172 agent.os_tray.win_service \u0110ã \u0111\u1ed3ng b\u1ed9 chính sách v1 t\u1eeb OGK-Server (device_id=dev-9c79e6d2b3f94470).
+2026-12-28 16:37:37,320 172 agent.os_tray.win_service OGK-Agent: Ch\u1ebf \u0111\u1ed9 tr\u1ef1c tuy\u1ebfn: SyncClient + WSS \u0111ã s\u1eb5n sàng (device_id=dev-9c79e6d2b3f94470, server=https://127.0.0.1:28443, protection=dpapi_machine, cert=có).
+2026-12-28 16:37:37,322 172 agent.os_tray.win_service OGKAgent Windows Service kh\u1edfi \u0111\u1ed9ng: mode=online, device_id=dev-9c79e6d2b3f94470, strict_tray=True — Ch\u1ebf \u0111\u1ed9 tr\u1ef1c tuy\u1ebfn: SyncClient + WSS \u0111ã s\u1eb5n sàng (device_id=dev-9c79e6d2b3f94470, server=https://127.0.0.1:28443, protection=dpapi_machine, cert=có).
+2026-12-28 16:37:37,576 172 httpx HTTP Request: POST https://127.0.0.1:28443/commands/heartbeat "HTTP/1.1 200 OK"
+2026-12-28 16:37:37,754 172 agent.os_tray.win_service WSS \u0111ã k\u1ebft n\u1ed1i th\u1eddi gian th\u1ef1c t\u1edbi OGK-Server (wss://127.0.0.1:28443/ws/devices/dev-9c79e6d2b3f94470).
+2026-12-28 16:37:37,766 172 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:37:53,353 172 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:37:53,992 172 httpx HTTP Request: GET https://127.0.0.1:28443/policy "HTTP/1.1 200 OK"
+2026-12-28 16:37:54,215 172 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:38:07,995 172 agent.os_tray.win_service WSS \u0111ã k\u1ebft n\u1ed1i th\u1eddi gian th\u1ef1c t\u1edbi OGK-Server (wss://127.0.0.1:28443/ws/devices/dev-9c79e6d2b3f94470).
+2026-12-28 16:38:08,409 172 httpx HTTP Request: GET https://127.0.0.1:28443/policy "HTTP/1.1 200 OK"
+2026-12-28 16:38:08,750 172 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:38:08,821 172 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:38:28,180 172 agent.os_tray.win_service WSS \u0111ã k\u1ebft n\u1ed1i th\u1eddi gian th\u1ef1c t\u1edbi OGK-Server (wss://127.0.0.1:28443/ws/devices/dev-9c79e6d2b3f94470).
+2026-12-28 16:38:30,135 172 httpx HTTP Request: GET https://127.0.0.1:28443/policy "HTTP/1.1 200 OK"
+2026-12-28 16:38:30,633 172 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:38:42,675 676 httpx HTTP Request: GET https://127.0.0.1:28443/policy "HTTP/1.1 200 OK"
+2026-12-28 16:38:42,691 676 agent.os_tray.win_service \u0110ã \u0111\u1ed3ng b\u1ed9 chính sách v4 t\u1eeb OGK-Server (device_id=dev-9c79e6d2b3f94470).
+2026-12-28 16:38:42,696 676 agent.os_tray.win_service OGK-Agent: Ch\u1ebf \u0111\u1ed9 tr\u1ef1c tuy\u1ebfn: SyncClient + WSS \u0111ã s\u1eb5n sàng (device_id=dev-9c79e6d2b3f94470, server=https://127.0.0.1:28443, protection=dpapi_machine, cert=có).
+2026-12-28 16:38:42,698 676 agent.os_tray.win_service OGKAgent Windows Service kh\u1edfi \u0111\u1ed9ng: mode=online, device_id=dev-9c79e6d2b3f94470, strict_tray=True — Ch\u1ebf \u0111\u1ed9 tr\u1ef1c tuy\u1ebfn: SyncClient + WSS \u0111ã s\u1eb5n sàng (device_id=dev-9c79e6d2b3f94470, server=https://127.0.0.1:28443, protection=dpapi_machine, cert=có).
+2026-12-28 16:38:42,945 676 httpx HTTP Request: POST https://127.0.0.1:28443/commands/heartbeat "HTTP/1.1 200 OK"
+2026-12-28 16:38:43,017 676 httpx HTTP Request: POST https://127.0.0.1:28443/events/batch "HTTP/1.1 200 OK"
+2026-12-28 16:38:43,102 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:38:43,102 676 agent.os_tray.win_service WSS \u0111ã k\u1ebft n\u1ed1i th\u1eddi gian th\u1ef1c t\u1edbi OGK-Server (wss://127.0.0.1:28443/ws/devices/dev-9c79e6d2b3f94470).
+2026-12-28 16:38:48,740 676 httpx HTTP Request: GET https://127.0.0.1:28443/policy "HTTP/1.1 200 OK"
+2026-12-28 16:38:49,225 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:38:58,379 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:39:13,729 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:39:29,038 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:39:43,409 676 httpx HTTP Request: POST https://127.0.0.1:28443/commands/heartbeat "HTTP/1.1 200 OK"
+2026-12-28 16:39:43,510 676 httpx HTTP Request: GET https://127.0.0.1:28443/policy "HTTP/1.1 200 OK"
+2026-12-28 16:39:43,619 676 httpx HTTP Request: POST https://127.0.0.1:28443/events/batch "HTTP/1.1 200 OK"
+2026-12-28 16:39:44,380 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:39:53,129 676 agent.os_tray.win_service WSS \u0111ã k\u1ebft n\u1ed1i th\u1eddi gian th\u1ef1c t\u1edbi OGK-Server (wss://127.0.0.1:28443/ws/devices/dev-9c79e6d2b3f94470).
+2026-12-28 16:39:59,904 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:40:15,274 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:40:30,749 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:40:44,019 676 httpx HTTP Request: POST https://127.0.0.1:28443/commands/heartbeat "HTTP/1.1 200 OK"
+2026-12-28 16:40:44,100 676 httpx HTTP Request: POST https://127.0.0.1:28443/events/batch "HTTP/1.1 200 OK"
+2026-12-28 16:40:46,290 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:41:01,744 676 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:41:02,794 1204 httpx HTTP Request: GET https://127.0.0.1:28443/policy "HTTP/1.1 200 OK"
+2026-12-28 16:41:02,811 1204 agent.os_tray.win_service \u0110ã \u0111\u1ed3ng b\u1ed9 chính sách v6 t\u1eeb OGK-Server (device_id=dev-9c79e6d2b3f94470).
+2026-12-28 16:41:02,817 1204 agent.os_tray.win_service OGK-Agent: Ch\u1ebf \u0111\u1ed9 tr\u1ef1c tuy\u1ebfn: SyncClient + WSS \u0111ã s\u1eb5n sàng (device_id=dev-9c79e6d2b3f94470, server=https://127.0.0.1:28443, protection=dpapi_machine, cert=có).
+2026-12-28 16:41:02,819 1204 agent.os_tray.win_service OGKAgent Windows Service kh\u1edfi \u0111\u1ed9ng: mode=online, device_id=dev-9c79e6d2b3f94470, strict_tray=True — Ch\u1ebf \u0111\u1ed9 tr\u1ef1c tuy\u1ebfn: SyncClient + WSS \u0111ã s\u1eb5n sàng (device_id=dev-9c79e6d2b3f94470, server=https://127.0.0.1:28443, protection=dpapi_machine, cert=có).
+2026-12-28 16:41:03,064 1204 httpx HTTP Request: POST https://127.0.0.1:28443/commands/heartbeat "HTTP/1.1 200 OK"
+2026-12-28 16:41:03,204 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:41:03,274 1204 agent.os_tray.win_service WSS \u0111ã k\u1ebft n\u1ed1i th\u1eddi gian th\u1ef1c t\u1edbi OGK-Server (wss://127.0.0.1:28443/ws/devices/dev-9c79e6d2b3f94470).
+2026-12-28 16:41:18,795 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:41:23,059 1204 httpx HTTP Request: GET https://127.0.0.1:28443/policy "HTTP/1.1 200 OK"
+2026-12-28 16:41:23,274 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:41:34,299 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:41:49,859 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:42:03,388 1204 httpx HTTP Request: POST https://127.0.0.1:28443/commands/heartbeat "HTTP/1.1 200 OK"
+2026-12-28 16:42:03,491 1204 httpx HTTP Request: POST https://127.0.0.1:28443/events/batch "HTTP/1.1 200 OK"
+2026-12-28 16:42:05,218 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:42:20,659 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:42:36,154 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:42:51,595 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 13:43:03,800 1204 httpx HTTP Request: POST https://127.0.0.1:28443/commands/heartbeat "HTTP/1.1 200 OK"
+2026-12-28 13:43:03,879 1204 httpx HTTP Request: POST https://127.0.0.1:28443/events/batch "HTTP/1.1 200 OK"
+2026-12-28 16:43:06,973 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:43:22,499 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:43:37,969 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:43:53,504 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:44:04,259 1204 httpx HTTP Request: POST https://127.0.0.1:28443/commands/heartbeat "HTTP/1.1 200 OK"
+2026-12-28 16:44:04,375 1204 httpx HTTP Request: POST https://127.0.0.1:28443/events/batch "HTTP/1.1 200 OK"
+2026-12-28 16:44:09,030 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"
+2026-12-28 16:44:24,409 1204 httpx HTTP Request: GET https://127.0.0.1:28443/feedback/status "HTTP/1.1 200 OK"

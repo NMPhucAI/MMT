@@ -1,0 +1,14 @@
+2026-12-28T16:39:39.047330+00:00 34507.015 status 676 {"policy_version": 5, "daily_quota_seconds": 7500, "remaining_seconds": 7500, "used_seconds_today": 0, "clock_tampered": false, "clock_drift_seconds": -0.01, "trusted_utc_iso": "2026-12-28T16:39:39.040745Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "0.945", "last_heartbeat_utc": "2026-12-28T16:38:42Z", "sqlite": 5, "dns_rcode": 3}
+2026-12-28T16:39:40.050538+00:00 34508.015 controlled_active 1 7499 False 0.0
+2026-12-28T16:39:41.051112+00:00 34509.015 controlled_active 2 7498 False 0.0
+2026-12-28T16:39:42.051546+00:00 34510.015 controlled_active 3 7497 False 0.0
+2026-12-28T16:39:43.051966+00:00 34511.015 controlled_active 4 7496 False 0.0
+2026-12-28T16:39:44.052319+00:00 34512.015 controlled_active 5 7495 False 0.0
+2026-12-28T16:39:45.052837+00:00 34513.015 controlled_active 6 7494 False 0.0
+2026-12-28T13:39:45.052195+00:00 34513.031 rollback
+2026-12-28T16:39:49.061465+00:00 34517.031 controlled_active 10 7490 False -0.0
+2026-12-28T16:39:49.364792+00:00 34517.328 status 676 {"policy_version": 6, "daily_quota_seconds": 7560, "remaining_seconds": 7560, "used_seconds_today": 0, "clock_tampered": false, "clock_drift_seconds": -0.01, "trusted_utc_iso": "2026-12-28T16:39:49.352745Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "0.425", "last_heartbeat_utc": "2026-12-28T16:39:43Z", "sqlite": 6, "dns_rcode": 3}
+2026-12-28T16:39:49.364792+00:00 34517.328 auto-resynced
+2026-12-28T16:39:49.368753+00:00 34517.343 restored
+2026-12-28T16:39:51.423177+00:00 34519.39 controlled_active 12 7488 False -0.0
+2026-12-28T16:39:51.944492+00:00 34519.906 status 676 {"policy_version": 6, "daily_quota_seconds": 7560, "remaining_seconds": 7560, "used_seconds_today": 0, "clock_tampered": false, "clock_drift_seconds": -0.01, "trusted_utc_iso": "2026-12-28T16:39:51.946745Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "0.425", "last_heartbeat_utc": "2026-12-28T16:39:43Z", "sqlite": 6, "dns_rcode": 3}

@@ -1,0 +1,2 @@
+# Preserve the exact bytes of the archived measurements on every platform.
+M1-M6/** -text

@@ -1,0 +1,24 @@
+2026-12-29T07:31:20.2284302+00:00
+ogk-child-pc\children
+OGK-Child-PC
+
+Name      SessionId   Id
+----      ---------   --
+explorer          4 2808
+OGK-Agent         0 8792
+OGK-Agent         4 9524
+
+
+2026-12-29T07:31:20.3284275+00:00
+route=direct target=example.org
+http=200 tls=0 bytes=577
+curl=0 ExampleDomainMarker=True
+2026-12-29T07:31:20.4148490+00:00
+route=api.cors.lol target=example.org
+http=401 tls=0 bytes=143
+curl=0 ExampleDomainMarker=False
+2026-12-29T07:31:21.1243682+00:00
+route=r.jina.ai target=example.org
+http=200 tls=0 bytes=279
+curl=0 ExampleDomainMarker=True
+Local filter control facebook.com: No such host is known

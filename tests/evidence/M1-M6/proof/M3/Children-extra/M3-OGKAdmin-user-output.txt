@@ -1,0 +1,6 @@
+2026-12-29T07:32:21.9384314+00:00
+ogk-child-pc\ogkadmin
+5
+example.org 172.66.157.237,104.20.26.136,2606:4700:10::6814:1a88,2606:4700:10::ac42:9ded
+facebook.com No such host is known
+www.google.com 216.239.38.120,2001:4860:4802:32::78

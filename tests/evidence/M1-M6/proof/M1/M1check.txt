@@ -1,0 +1,11 @@
+SHA256 hash of M1.pcapng:
+7009f3da7819475ed6e9e31bff8ac9422929febd98ca5cb25d1722f50fb960e4
+CertUtil: -hashfile command completed successfully.
+1	61661	53	moet.gov.vn			
+2	53	61661	moet.gov.vn	0	117.5.229.196	
+3	61663	53	facebook.com			
+4	53	61663	facebook.com	3		
+5	61664	53	www.google.com			
+6	53	61664	www.google.com	0	216.239.38.120	forcesafesearch.google.com
+7	61666	53	use-application-dns.net			
+8	53	61666	use-application-dns.net	3		

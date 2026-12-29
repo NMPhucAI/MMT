@@ -1,0 +1,41 @@
+2026-12-29T07:32:26.3675289+00:00
+ogk-child-pc\children
+OGK-Child-PC
+
+Name      SessionId   Id
+----      ---------   --
+explorer          5 1488
+explorer          4 2808
+OGK-Agent         0 8792
+OGK-Agent         4 9524
+
+
+2026-12-29T07:32:26.4654332+00:00
+route=direct target=example.org
+http=200 tls=0 bytes=577
+curl=0 ExampleDomainTitle=True
+2026-12-29T07:32:26.7228840+00:00
+route=api.codetabs.com target=example.org
+http=521 tls=0 bytes=16
+curl=0 ExampleDomainTitle=False
+Local filter control facebook.com: No such host is known
+ USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+ children              rdp-tcp#0           4  Active          .  12/29/2026 7:24 AM
+ ogkadmin              rdp-tcp#1           5  Active          .  12/29/2026 7:31 AM
+False
+Test-Path : Access is denied
+
+At line:18 char:1
+
++ Test-Path 'C:\Users\Public\Documents\OGK-M3-S5.txt'
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : PermissionDenied: (C:\Users\Public\Documents\OGK-M3-S5.txt:String) [Test-Path], Unauthor 
+
+   izedAccessException
+
+    + FullyQualifiedErrorId : ItemExistsUnauthorizedAccessError,Microsoft.PowerShell.Commands.TestPathCommand
+
+ 
+

@@ -1,0 +1,15 @@
+
+Name          Status CanStop StartType
+----          ------ ------- ---------
+OGKAgent     Running    True    Manual
+vmictimesync Running    True    Manual
+w32time      Running    True Automatic
+
+
+
+Name     State   ProcessId StartName  
+----     -----   --------- ---------  
+OGKAgent Running       676 LocalSystem
+2026-12-28T16:40:23.1256058+00:00
+
+

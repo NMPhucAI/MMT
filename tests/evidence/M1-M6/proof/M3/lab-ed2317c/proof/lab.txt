@@ -1,0 +1,9 @@
+Windows-2025Server-10.0.26100-SP0 3.12.10 2
+Agent NXDOMAIN TCP NXDOMAIN
+Alternate UDP 127.0.0.1
+Lab DoH 127.0.0.1
+Lab DoT 59845 127.0.0.1
+HTTP lab proxy LAB_OK
+Direct loopback IP LAB_OK Agent recheck NXDOMAIN
+Stopped own test agent 1
+After stop TimeoutError

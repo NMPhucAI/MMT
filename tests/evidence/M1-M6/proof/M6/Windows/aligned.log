@@ -1,0 +1,22 @@
+2026-12-28T16:42:35.654573+00:00 34683.625 status 1204 {"policy_version": 7, "daily_quota_seconds": 7620, "remaining_seconds": 7620, "used_seconds_today": 0, "clock_tampered": false, "clock_drift_seconds": 0.0, "trusted_utc_iso": "2026-12-28T16:42:35.645115Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "0.389", "last_heartbeat_utc": "2026-12-28T16:42:03Z", "sqlite": 7, "dns_rcode": 3}
+2026-12-28T16:42:36.657841+00:00 34684.625 controlled_active 1 7619 False 0.0
+2026-12-28T16:42:37.658177+00:00 34685.625 controlled_active 2 7618 False 0.0
+2026-12-28T16:42:38.658954+00:00 34686.625 controlled_active 3 7617 False 0.0
+2026-12-28T16:42:39.659670+00:00 34687.625 controlled_active 4 7616 False 0.0
+2026-12-28T16:42:40.660106+00:00 34688.625 controlled_active 5 7615 False 0.0
+2026-12-28T16:42:41.660808+00:00 34689.625 controlled_active 6 7614 False 0.0
+2026-12-28T16:43:03.000907+00:00 34710.968 controlled_active 27 7593 False 0.0
+2026-12-28T13:43:03.003429+00:00 34710.984 rollback
+2026-12-28T13:43:03.004894+00:00 34710.984 controlled_active 27 7593 True -10800.01
+2026-12-28T13:43:03.156251+00:00 34711.14 controlled_active 28 7592 True -10800.02
+2026-12-28T13:43:03.587232+00:00 34711.562 status 1204 {"policy_version": 7, "daily_quota_seconds": 7620, "remaining_seconds": 7620, "used_seconds_today": 0, "clock_tampered": true, "clock_drift_seconds": -10800.01, "trusted_utc_iso": "2026-12-28T16:43:03.582115Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "0.389", "last_heartbeat_utc": "2026-12-28T16:42:03Z", "sqlite": 7, "dns_rcode": 3}
+2026-12-28T13:43:03.738050+00:00 34711.718 controlled_active 28 7592 True -10800.01
+2026-12-28T13:43:04.110313+00:00 34712.093 status 1204 {"policy_version": 7, "daily_quota_seconds": 7620, "remaining_seconds": 7620, "used_seconds_today": 0, "clock_tampered": true, "clock_drift_seconds": -10800.01, "trusted_utc_iso": "2026-12-28T16:43:04.098115Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "-10799.195", "last_heartbeat_utc": "2026-12-28T16:43:03Z", "sqlite": 7, "dns_rcode": 3}
+2026-12-28T13:43:04.262108+00:00 34712.234 controlled_active 29 7591 True -10800.0
+2026-12-28T13:43:04.552063+00:00 34712.531 status 1204 {"policy_version": 7, "daily_quota_seconds": 7620, "remaining_seconds": 7620, "used_seconds_today": 0, "clock_tampered": true, "clock_drift_seconds": -10800.01, "trusted_utc_iso": "2026-12-28T16:43:04.551115Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "-10799.195", "last_heartbeat_utc": "2026-12-28T16:43:03Z", "sqlite": 7, "dns_rcode": 3}
+2026-12-28T16:43:08.562647+00:00 34716.531 controlled_active 33 7587 False 0.0
+2026-12-28T16:43:08.865658+00:00 34716.828 status 1204 {"policy_version": 7, "daily_quota_seconds": 7620, "remaining_seconds": 7620, "used_seconds_today": 0, "clock_tampered": false, "clock_drift_seconds": -0.0, "trusted_utc_iso": "2026-12-28T16:43:08.848115Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "-10799.195", "last_heartbeat_utc": "2026-12-28T16:43:03Z", "sqlite": 7, "dns_rcode": 3}
+2026-12-28T16:43:08.865658+00:00 34716.828 auto-resynced
+2026-12-28T16:43:08.872855+00:00 34716.843 restored
+2026-12-28T16:43:11.441658+00:00 34719.406 controlled_active 36 7584 False 0.0
+2026-12-28T16:43:11.737696+00:00 34719.703 status 1204 {"policy_version": 7, "daily_quota_seconds": 7620, "remaining_seconds": 7620, "used_seconds_today": 0, "clock_tampered": false, "clock_drift_seconds": -0.01, "trusted_utc_iso": "2026-12-28T16:43:11.723115Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "-10799.195", "last_heartbeat_utc": "2026-12-28T16:43:03Z", "sqlite": 7, "dns_rcode": 3}

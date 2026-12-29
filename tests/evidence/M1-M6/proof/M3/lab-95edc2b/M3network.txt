@@ -1,0 +1,13 @@
+2026-12-29T01:03:38.566768+00:00 VM abcdef isolated test example.org
+OGK test proxy ('127.0.0.1', 59493) rcode NXDOMAIN
+DoT 1.1.1.1:853 TLSv1.3 example.org. NOERROR 2 answers
+Chrome for Testing, requested settings {'dns_over_https': {'mode': 'secure', 'templates': 'https://cloudflare-dns.com/dns-query'}}
+Chrome result 0 example page True
+NetLog SHA256 0b718f546583de21654f92a5524b09a853db2c3304e6e23041ebabe2dbb56b10
+['64748899', 3, 'DNS_CONFIG_CHANGED', {'doh_config': {'servers': []}, 'secure_dns_mode': 0}]
+['64748901', 7, 'DNS_CONFIG_CHANGED', {'doh_config': {'servers': [{'template': 'https://cloudflare-dns.com/dns-query'}]}, 'secure_dns_mode': 2}]
+['64749125', 35, 'URL_REQUEST_START_JOB', {'url': 'https://cloudflare-dns.com/dns-query'}]
+['64749126', 37, 'URL_REQUEST_START_JOB', {'url': 'https://cloudflare-dns.com/dns-query'}]
+['64749126', 39, 'URL_REQUEST_START_JOB', {'url': 'https://cloudflare-dns.com/dns-query'}]
+['64749129', 67, 'DNS_TRANSACTION', {'hostname': 'example.org', 'query_type': 65}]
+['64749129', 67, 'DNS_TRANSACTION_QUERY', {}]

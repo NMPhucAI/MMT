@@ -1,0 +1,16 @@
+        1 file(s) copied.
+SHA256 hash of boot.txt:
+aa99bbb660b85dd89e71878d792bfd9f0474bd20d321eaf04d717b6a672dfad0
+CertUtil: -hashfile command completed successfully.
+Normal boot
+
+TimeCreated           ProviderName                       Id
+-----------           ------------                       --
+12/29/2026 5:17:36 AM Microsoft-Windows-Kernel-General   12
+12/29/2026 5:17:33 AM Microsoft-Windows-Kernel-General   13
+12/29/2026 5:17:31 AM User32                           1074
+12/29/2026 5:16:40 AM Microsoft-Windows-Kernel-General   12
+12/29/2026 5:16:39 AM Microsoft-Windows-Kernel-General   13
+12/29/2026 5:16:30 AM User32                           1074
+
+

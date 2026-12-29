@@ -1,0 +1,31 @@
+2026-12-29T07:26:47.3579458+00:00
+ogk-child-pc\children
+
+Name      SessionId   Id
+----      ---------   --
+OGK-Agent         0 8792
+OGK-Agent         4 9524
+
+
+Windows example.org 172.66.157.237,104.20.26.136,2606:4700:10::6814:1a88,2606:4700:10::ac42:9ded
+Windows facebook.com No such host is known
+Windows www.facebook.com No such host is known
+Windows discord.com No such host is known
+Windows www.google.com 216.239.38.120,2001:4860:4802:32::78
+Windows dns.google No such host is known
+Windows cloudflare-dns.com No such host is known
+Control DNS 127.0.0.1
+Server:  UnKnown
+Address:  127.0.0.1
+
+Control DNS 168.63.129.16
+Server:  UnKnown
+Address:  168.63.129.16
+
+Name:    facebook.com
+Address:  57.145.12.1
+
+*** UnKnown can't find facebook.com: Non-existent domain
+
+Non-authoritative answer:
+

@@ -1,0 +1,62 @@
+abcdef
+
+Windows Boot Manager
+--------------------
+identifier              {bootmgr}
+device                  partition=\Device\HarddiskVolume2
+path                    \EFI\Microsoft\Boot\bootmgfw.efi
+description             Windows Boot Manager
+locale                  en-US
+inherit                 {globalsettings}
+bootshutdowndisabled    Yes
+default                 {current}
+resumeobject            {2df51eb3-f411-11f1-b868-70a8a524a9b9}
+displayorder            {current}
+toolsdisplayorder       {memdiag}
+timeout                 30
+
+Windows Boot Loader
+-------------------
+identifier              {current}
+device                  partition=C:
+path                    \Windows\system32\winload.efi
+description             Windows Server
+locale                  en-US
+inherit                 {bootloadersettings}
+displaymessageoverride  Recovery
+recoveryenabled         No
+isolatedcontext         Yes
+allowedinmemorysettings 0x15000075
+osdevice                partition=C:
+systemroot              \Windows
+resumeobject            {2df51eb3-f411-11f1-b868-70a8a524a9b9}
+nx                      OptOut
+bootstatuspolicy        IgnoreAllFailures
+ems                     Yes
+
+SERVICE_NAME: OGKAgent 
+        TYPE               : 10  WIN32_OWN_PROCESS  
+        STATE              : 4  RUNNING 
+                                (STOPPABLE, NOT_PAUSABLE, IGNORES_SHUTDOWN)
+        WIN32_EXIT_CODE    : 0  (0x0)
+        SERVICE_EXIT_CODE  : 0  (0x0)
+        CHECKPOINT         : 0x0
+        WAIT_HINT          : 0x0
+
+
+Hash : FF68D9D233C3E6DBBFD7A5D742E2CEBE59AE4E49EC8B775866F26D1C79F5DD02
+
+
+
+
+InterfaceAlias              ServerAddresses
+--------------              ---------------
+Tailscale                   {}             
+Ethernet                    {168.63.129.16}
+Loopback Pseudo-Interface 1 {}             
+2026-12-29T05:15:17.6087120+00:00
+                                           
+                                           
+True
+
+
