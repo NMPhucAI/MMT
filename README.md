@@ -152,7 +152,7 @@ Nếu đã cài đủ thư viện trong môi trường ảo, có thể mở tr�
   - `/agent/net_sync` - *(TV1)* DNS Proxy `127.0.0.1:53/8000`, SafeSearch, chống DoH, đồng bộ HTTPS TLS Pinning (`sync_client.py`), kho SQLite WAL + DPAPI/AES-GCM (`local_store.py`).
   - `/agent/os_tray` - *(TV2)* Bộ thực thi thời gian & chống lùi giờ M6 (`enforcer_core.py`, `time_enforcer.py`), kiểm soát ứng dụng SHA-256 (`app_controller.py`), cầu nối IPC `127.0.0.1:17890` (`ipc_bridge.py`), giao diện minh bạch cho trẻ (`tray_app.py`), Windows Service `LocalSystem` & Watchdog chống ẩn F5 (`win_service.py`, `acl_and_recovery.py`, `INSTALL_SERVICE.md`), và bộ chạy thực nghiệm M4/M5/M6 (`run_tv2_experiments.py`).
 - `/server` & `/dashboard` - *(TV3)* Máy chủ `OGK-Server` (FastAPI + SQLite WAL + Uvicorn TLS + Bảo mật F5 + `seed_demo.py`) và giao diện Web phụ huynh/trẻ em.
-- `/tests` - Kiểm thử tự động tách theo 3 nhánh trong `/tests/unit` và kịch bản đầu–cuối trong `/tests/integration`.
+- `/tests` - Kiểm thử tự động tách theo 3 nhánh trong `/tests/unit`, kịch bản đầu–cuối trong `/tests/integration` và ảnh chụp kết quả chạy thực tế trong [`/tests/results`](tests/results/README.md).
 - `/docs` - Hồ sơ báo cáo, `PRIVACY.md`, `THREATMODEL.md`, `AI_USAGE.md`, đề cương `BaoCaoKyThuatMang_Outline.md` (M1–M6) và `PHAN_CONG_VA_KE_HOACH.md`.
 - `/demo` - Kịch bản và video minh họa `/demo/video.mp4` (5–7 phút).
 
@@ -197,6 +197,9 @@ print("Da tao .env thanh cong.")
 '@ | .\.venv\Scripts\python.exe -
 }
 
+# Chạy Alembic migration tạo lược đồ 10 bảng (server/migrations)
+.\.venv\Scripts\alembic.exe -c server/alembic.ini upgrade head
+
 # Tạo dữ liệu mẫu (1 phụ huynh, 2 trẻ, 3 thiết bị, sự kiện mẫu)
 .\.venv\Scripts\python.exe -m server.seed_demo
 ```
@@ -231,6 +234,7 @@ print("Da tao .env thanh cong.")
 # Kiểm toán tĩnh đảm bảo 0 API cấm (NT1–NT6) & kiểm tra rò rỉ tài nguyên
 .\.venv\Scripts\python.exe -W error::ResourceWarning -m pytest tests/unit/test_tv2_privacy_audit.py tests/unit/test_tv2_win_service.py tests/integration/test_tv2_integration_it02_it04.py -v
 ```
+*(Ảnh chụp kết quả chạy thực tế toàn bộ `147` bài `pytest`, `23` bài Pester 3.4.0 và kiểm chứng F2 60 tên miền được lưu tại [tests/results/README.md](tests/results/README.md).)*
 
 ---
 
@@ -256,9 +260,10 @@ Select-String -Path .env -Pattern "^OGK_POLICY_HMAC_SECRET="
 # 4. Mở cổng 8443 trên Firewall Máy thật để Máy ảo kết nối được
 New-NetFirewallRule -DisplayName "OGK-Server-8443" -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow
 
-# 5. Khởi chạy OGK-Server lắng nghe trên toàn mạng LAN
-$env:OGK_HOST = "0.0.0.0"
-$env:OGK_PORT = "8443"
+# 5. Khởi chạy OGK-Server ở chế độ triển khai thật trên toàn mạng LAN
+$env:OGK_DEV_MODE = "0"
+$env:OGK_SERVER_HOST = "0.0.0.0"
+$env:OGK_SERVER_PORT = "8443"
 .\.venv\Scripts\python.exe -m server.app
 ```
 Mở trình duyệt trên Máy thật tại `https://<IP_HOST>:8443`, đăng nhập Phụ huynh (`phuhuynh.demo@ogk.local` / `DongHanhCungCon#2026`) để chuẩn bị tạo mã ghép đôi 8 ký tự.
@@ -361,4 +366,7 @@ schtasks.exe /Delete /TN "OGKTrayUI" /F
 
 ## 4. Tài khoản Demo (Mục 8)
 - **Tài khoản Phụ huynh Demo:** `phuhuynh.demo@ogk.local` / `DongHanhCungCon#2026` (≥ 10 ký tự, băm Argon2id).
-- **Hồ sơ Trẻ & Chế độ xem minh bạch (`child-view`):** `Bé Bình (Lớp 4)` (mật khẩu gỡ cài đặt demo: `DongHanhCungCon#2026`).
+- **Hồ sơ Trẻ & Mã đăng nhập chế độ xem minh bạch (`child-view`):**
+  - `Bé Bình (6–11 tuổi)` — mã xem **Góc của Con**: `BINH2026`
+  - `Bé An (12–15 tuổi)` — mã xem **Góc của Con**: `AN2026`
+  - Mật khẩu gỡ cài đặt demo (xác thực tài khoản phụ huynh): `DongHanhCungCon#2026`
