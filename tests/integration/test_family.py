@@ -11,11 +11,11 @@ from unittest.mock import patch
 
 import httpx
 
-from ogk_parent import FamilyServer, network_choices, prepare
+from windows.ogk_parent import FamilyServer, network_choices, prepare
 from agent.shared.family_network import family_address
 from ipaddress import ip_address
 from cryptography import x509
-from ogk_child import pair
+from windows.ogk_child import pair
 from agent.net_sync.local_store import LocalStore
 from agent.net_sync.sync_client import SyncAuthError, SyncClient, SyncClientConfig
 from agent.os_tray.win_service import load_dotenv_file
@@ -28,7 +28,7 @@ class FamilyTest(unittest.TestCase):
 
         interfaces = {"Tailscale": nic("100.90.1.2"), "Carrier": nic("100.90.1.3"),
                       "Wi-Fi": nic("192.168.1.35"), "Public": nic("8.8.8.8")}
-        with patch("ogk_parent.psutil.net_if_addrs", return_value=interfaces):
+        with patch("windows.ogk_parent.psutil.net_if_addrs", return_value=interfaces):
             choices = network_choices()
         self.assertEqual(set(choices.values()), {"100.90.1.2", "192.168.1.35"})
         self.assertFalse(family_address(ip_address("100.128.0.1")))

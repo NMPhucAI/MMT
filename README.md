@@ -4,9 +4,21 @@
 
 ---
 
+## Tải ứng dụng cho Windows 10/11 64-bit
+
+| Bạn muốn làm gì? | Tải tệp |
+| --- | --- |
+| Quản lý máy con từ máy phụ huynh | [Tải OGK-Parent.exe](./OGK-Parent.exe?raw=true) |
+| Xem thử giao diện với dữ liệu mẫu | [Tải OGK-Demo.exe](./OGK-Demo.exe?raw=true) |
+
+Chọn một tệp rồi nhấp đúp để chạy, không cần cài Python.
+Nếu GitHub hiện trang thông tin tệp, bấm **Download raw file**.
+Để cài trên máy con, mở hồ sơ trẻ trong bảng phụ huynh và chọn **Tải bộ cài cho máy con**.
+Tệp ZIP này kèm chứng chỉ kết nối riêng của gia đình.
+
 ## Dùng trong gia đình trên Windows 10/11 64-bit
 
-Chỉ cần chuyển **OGK-Parent.exe** trong thư mục `dist` sang máy phụ huynh.
+Chỉ cần chuyển **OGK-Parent.exe** sang máy phụ huynh.
 Bộ cài cho máy con và thư viện giao diện web đã nằm trong tệp này.
 Không cài trên máy dùng chung nhiều trẻ vì một máy chỉ ghép với một hồ sơ.
 
@@ -63,7 +75,7 @@ Nếu máy con là Azure VM, hãy làm theo [hướng dẫn kết nối Azure b�
   Xác nhận gỡ và thu hồi thiết bị trên bảng phụ huynh.
   Nếu cài lại, hãy tạo mã mới.
 - Để đóng gói từ mã nguồn, dùng máy Windows x64 có Python 3.11, Node.js, npm và .NET Framework 4.8.
-  Chạy `build-family.cmd` rồi lấy `dist\OGK-Parent.exe`.
+  Chạy `windows\build-family.cmd` rồi lấy `dist\OGK-Parent.exe`.
 
 ## Dùng thử trên Windows 10/11 64-bit
 
@@ -83,9 +95,9 @@ Chỉ dùng dữ liệu giả và tài khoản mẫu.
 
 ### Tạo tệp để gửi cho người khác
 
-Trên máy Windows có Python 3.11 x64 và Internet, chạy `build-demo.cmd` tại thư mục dự án.
+Trên máy Windows có Python 3.11 x64 và Internet, chạy `windows\build-demo.cmd` tại thư mục dự án.
 Khi đóng gói xong, chỉ cần gửi tệp `dist\OGK-Demo.exe`.
-Nếu đã cài đủ thư viện trong môi trường ảo, có thể mở trực tiếp bằng `.\.venv\Scripts\python.exe ogk_demo.py`.
+Nếu đã cài đủ thư viện trong môi trường ảo, có thể mở trực tiếp bằng `.\.venv\Scripts\python.exe -m windows.ogk_demo`.
 
 ## 1. Cấu trúc Thư mục Dự án (Chuẩn Mục 8 Đặc tả)
 - `/agent` — Mã nguồn `OGK-Agent` trên Windows 10/11 (x64):

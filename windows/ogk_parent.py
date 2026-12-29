@@ -167,7 +167,7 @@ def main():
     folder = Path(os.environ["LOCALAPPDATA"]) / "OGK-Parent"
     installer = Path(__file__).with_name("OGK-Setup.exe")
     if not getattr(sys, "frozen", False):
-        installer = Path(__file__).parent / "dist/OGK-Setup.exe"
+        installer = Path(__file__).resolve().parents[1] / "dist/OGK-Setup.exe"
     status = tk.StringVar(value="Khi Windows hỏi, chỉ cho phép trên mạng riêng.")
     ttk.Label(frame, textvariable=status, wraplength=350).pack(pady=12)
     running = None

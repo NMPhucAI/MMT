@@ -76,7 +76,7 @@ def launcher(url):
     def open_child():
         cmd = [sys.executable]
         if not getattr(sys, "frozen", False):
-            cmd.append(__file__)
+            cmd.extend(["-m", "windows.ogk_demo"])
         try:
             child = subprocess.Popen([*cmd, "--child"])
         except OSError as error:

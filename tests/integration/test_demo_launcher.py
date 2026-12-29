@@ -3,7 +3,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from ogk_demo import EMAIL, PASSWORD, dashboard
+from windows.ogk_demo import EMAIL, PASSWORD, dashboard
 
 
 class DemoLauncherTest(unittest.TestCase):
