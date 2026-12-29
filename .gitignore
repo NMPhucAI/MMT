@@ -28,6 +28,9 @@ local_runtime/
 /OGK-Parent.spec
 /OGK-Agent.spec
 /build-*.log
+/OGK-Parent.exe
+/OGK-Demo.exe
+OGK-Con.zip
 
 # OS / IDE artifacts
 .DS_Store

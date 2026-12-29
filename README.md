@@ -8,13 +8,17 @@
 
 | Bạn muốn làm gì? | Tải tệp |
 | --- | --- |
-| Quản lý máy con từ máy phụ huynh | [Tải OGK-Parent.exe](./OGK-Parent.exe?raw=true) |
-| Xem thử giao diện với dữ liệu mẫu | [Tải OGK-Demo.exe](./OGK-Demo.exe?raw=true) |
+| Quản lý máy con từ máy phụ huynh | [Tải OGK-Parent.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-beta.1/OGK-Parent.exe) |
+| Cài trên máy con | Mở hồ sơ trẻ trên máy phụ huynh và chọn **Tải bộ cài cho máy con** |
+| Xem thử giao diện với dữ liệu mẫu | [Tải OGK-Demo.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-beta.1/OGK-Demo.exe) |
 
-Chọn một tệp rồi nhấp đúp để chạy, không cần cài Python.
-Nếu GitHub hiện trang thông tin tệp, bấm **Download raw file**.
-Để cài trên máy con, mở hồ sơ trẻ trong bảng phụ huynh và chọn **Tải bộ cài cho máy con**.
-Tệp ZIP này kèm chứng chỉ kết nối riêng của gia đình.
+Đăng nhập GitHub bằng tài khoản có quyền truy cập kho để tải [bản thử nghiệm](https://github.com/NMPhucAI/MMT/releases/tag/v0.1.0-beta.1).
+Nhấp đúp vào tệp đã tải để chạy, không cần cài Python.
+Bản gia đình hiện chưa bật lọc DNS.
+
+**Vì sao không có OGK-Con.zip trên GitHub?**
+Máy phụ huynh tự tạo `OGK-Con.zip` gồm bộ cài `OGK-Setup.exe` và chứng chỉ `OGK.crt` riêng để máy con nhận diện đúng máy phụ huynh.
+Hãy chuyển nguyên tệp ZIP sang máy con, giải nén rồi chạy `OGK-Setup.exe`.
 
 ## Dùng trong gia đình trên Windows 10/11 64-bit
 
