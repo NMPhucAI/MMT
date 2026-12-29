@@ -1,33 +1,41 @@
-# OGK — Ứng dụng Hỗ trợ Quản lý Việc Sử dụng Máy tính của Trẻ em
+# OGK - Ứng dụng Hỗ trợ Quản lý Việc Sử dụng Máy tính của Trẻ em
 
-> **"Công cụ đồng hành, không phải phần mềm theo dõi lén"** — Đồ án môn Mạng Máy Tính (Nhóm 03 sinh viên · 06 tuần · Windows 10/11 x64)
+> **"Công cụ đồng hành, không phải phần mềm theo dõi lén"** - Đồ án môn Mạng Máy Tính (Nhóm 03 sinh viên · 06 tuần · Windows 10/11 x64)
 
 ---
 
 ## Tải ứng dụng cho Windows 10/11 64-bit
 
+**RC1 là bản dùng để nghiệm thu trên hai máy.**
+Nếu bạn muốn xem thử giao diện trên một máy, chọn OGK-Demo.
+Nếu bạn muốn ghép đôi máy con, tải OGK-Parent và làm theo [hướng dẫn cài đặt](#máy-phụ-huynh).
+Xem [kết quả rà soát và các phép thử còn lại](docs/RC1.md).
+
 | Bạn muốn làm gì? | Tải tệp |
 | --- | --- |
-| Quản lý máy con từ máy phụ huynh | [Tải OGK-Parent.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-beta.2/OGK-Parent.exe) |
+| Quản lý máy con từ máy phụ huynh | [Tải OGK-Parent.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-rc.1/OGK-Parent.exe) |
 | Cài trên máy con | Mở hồ sơ trẻ trên máy phụ huynh và chọn **Tải bộ cài cho máy con** |
-| Xem thử giao diện với dữ liệu mẫu | [Tải OGK-Demo.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-beta.2/OGK-Demo.exe) |
+| Xem thử giao diện với dữ liệu mẫu | [Tải OGK-Demo.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-rc.1/OGK-Demo.exe) |
 
-Đăng nhập GitHub bằng tài khoản có quyền truy cập kho để tải [bản thử nghiệm](https://github.com/NMPhucAI/MMT/releases/tag/v0.1.0-beta.2).
+Đăng nhập GitHub bằng tài khoản có quyền truy cập kho để tải [bản thử nghiệm](https://github.com/NMPhucAI/MMT/releases/tag/v0.1.0-rc.1).
 Nhấp đúp vào tệp đã tải để chạy, không cần cài Python.
 Hồ sơ mới mặc định bật lọc website qua DNS và SafeSearch.
+
+Để đối chiếu tệp tải về, mở PowerShell ở thư mục tải xuống và chạy `Get-FileHash .\OGK-Parent.exe -Algorithm SHA256`.
+So sánh với dòng tương ứng trong `SHA256SUMS.txt` trên trang phát hành trước khi chạy.
 
 **Vì sao không có OGK-Con.zip trên GitHub?**
 Máy phụ huynh tự tạo `OGK-Con.zip` gồm bộ cài `OGK-Setup.exe` và chứng chỉ `OGK.crt` riêng để máy con nhận diện đúng máy phụ huynh.
 Hãy chuyển nguyên tệp ZIP sang máy con, giải nén rồi chạy `OGK-Setup.exe`.
 
-## Cập nhật từ beta 1
+## Cập nhật từ beta 1 hoặc beta 2
 
 1. Đóng OGK trên máy phụ huynh rồi mở bản mới bằng cùng tài khoản Windows và địa chỉ IP.
 2. Tải lại `OGK-Con.zip` từ hồ sơ trẻ.
 3. Trên máy con, đăng xuất tài khoản trẻ và dùng tài khoản quản trị chạy bộ cài cũ để gỡ.
    Gỡ cài đặt xóa dữ liệu cục bộ trên máy con, nên chờ đồng bộ xong trước khi gỡ.
 4. Thu hồi thiết bị cũ trên Dashboard, tạo mã ghép đôi mới và cài lại từ ZIP mới.
-   Chỉ cập nhật máy phụ huynh sẽ không bật được DNS trên máy con cũ.
+   Máy con cần bộ cài mới để nhận bản sửa đồng bộ giờ và kiểm tra biểu tượng khay hệ thống.
 
 ## Bảo vệ khi duyệt web
 
@@ -37,7 +45,7 @@ Lựa chọn SafeSearch đã lưu của hồ sơ cũ được giữ nguyên.
 - **Lọc website** áp dụng danh sách tên miền, nhóm nội dung và tùy chọn chặn các máy chủ DoH đã biết.
 - **SafeSearch** áp dụng riêng cho `google.com`, `www.google.com` và `www.bing.com`.
 - Tắt cả hai để trở về DNS của Windows.
-  Khi bật ít nhất một mục, OGK chuyển các truy vấn DNS thông thường qua proxy cục bộ và chuyển tiếp truy vấn được phép tới Cloudflare (`1.1.1.1`).
+  Khi bật ít nhất một mục và có biểu tượng OGK trong phiên của trẻ, OGK chuyển các truy vấn DNS thông thường qua proxy cục bộ và chuyển tiếp truy vấn được phép tới Cloudflare (`1.1.1.1`).
   Ứng dụng tự dùng DNS mã hóa hoặc VPN có thể bỏ qua bộ lọc.
 - Nếu cổng 53 bận, DNS thượng nguồn không phản hồi hoặc đã có quy tắc NRPT mặc định khác, OGK ưu tiên giữ kết nối mạng và thử lại.
   Khi đó lựa chọn trên Dashboard vẫn được lưu nhưng việc lọc có thể tạm ngừng.
@@ -69,7 +77,7 @@ Nếu máy con là Azure VM, hãy làm theo [hướng dẫn kết nối Azure b�
 3. Mở lại **OGK-Parent.exe** trên máy thật, chọn **Tailscale - 100.x.x.x** của máy thật rồi bấm **Bắt đầu**.
 4. Trong PowerShell trên VM, chạy `Test-NetConnection 100.x.x.x -Port 8443`, thay địa chỉ bằng IP Tailscale của máy phụ huynh.
    Khi thấy `TcpTestSucceeded : True`, tải lại gói từ trang hồ sơ, chuyển sang VM và làm theo hướng dẫn máy con.
-   Gói tải khi chọn Wi-Fi vẫn trỏ về IP Wi-Fi cũ.
+   Nếu OGK báo IP đã thay đổi, dùng lại địa chỉ ghi trên thông báo vì chứng chỉ gắn với IP ban đầu.
 5. Nếu kết nối thất bại, kiểm tra cả hai máy đang trực tuyến trong Tailscale và Windows Firewall trên máy phụ huynh cho phép TCP 8443 từ IP Tailscale của VM.
    Không mở cổng này ra Internet hoặc thêm luật inbound cho nó trên Azure VM.
 
@@ -82,7 +90,21 @@ Nếu máy con là Azure VM, hãy làm theo [hướng dẫn kết nối Azure b�
 3. Xác nhận quyền quản trị, nhập mã ghép đôi rồi chọn **Ghép đôi và cài đặt**.
 4. Đăng xuất rồi đăng nhập tài khoản tiêu chuẩn của con.
    Kiểm tra cửa sổ OGK và biểu tượng dưới khay hệ thống.
-   Thử đổi hạn mức trên máy phụ huynh rồi kiểm tra máy con sau một đến hai phút.
+   Thử đổi hạn mức trên máy phụ huynh rồi kiểm tra máy con trong vòng 60 giây.
+
+### Kiểm tra sau khi cài
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Không thấy OGK ở khay hệ thống | Kiểm tra mục biểu tượng ẩn và bảo đảm tài khoản trẻ thuộc nhóm Users, không thuộc Administrators. |
+| Máy con không nhận thay đổi | Giữ cửa sổ OGK-Parent mở, kiểm tra đúng IP và kết nối cổng 8443 rồi thử lưu lại chính sách. |
+| Mã ghép đôi bị từ chối | Tạo mã mới từ đúng hồ sơ và dùng trong vòng 10 phút. |
+| Không thấy bộ lọc hoạt động | Kiểm tra biểu tượng OGK, hai tùy chọn bảo vệ web và thử một miền mẫu trong danh sách chặn. |
+
+Nếu Tray báo không thể tạo biểu tượng, dịch vụ Family dừng để bảo vệ quyền riêng tư.
+Sau khi khắc phục lỗi, phụ huynh có thể mở Services bằng tài khoản quản trị, khởi động lại **OGK Family** rồi cho trẻ đăng nhập lại.
+Khi chờ trẻ đăng nhập hoặc khi mất tín hiệu Tray, dịch vụ có thể vẫn hiện Running nhưng tạm dừng kiểm soát thời gian, ứng dụng và DNS.
+Không dùng riêng trạng thái Running để kết luận bộ lọc đang hoạt động.
 
 ### Vận hành và gỡ cài đặt
 
@@ -125,14 +147,14 @@ Khi đóng gói xong, chỉ cần gửi tệp `dist\OGK-Demo.exe`.
 Nếu đã cài đủ thư viện trong môi trường ảo, có thể mở trực tiếp bằng `.\.venv\Scripts\python.exe -m windows.ogk_demo`.
 
 ## 1. Cấu trúc Thư mục Dự án (Chuẩn Mục 8 Đặc tả)
-- `/agent` — Mã nguồn `OGK-Agent` trên Windows 10/11 (x64):
-  - `/agent/shared` — Hợp đồng dữ liệu dùng chung (`contracts.py`), cấu hình (`config.py`) và chính sách mẫu (`mock_policy.json`).
-  - `/agent/net_sync` — *(TV1)* DNS Proxy `127.0.0.1:53/8000`, SafeSearch, chống DoH, đồng bộ HTTPS TLS Pinning (`sync_client.py`), kho SQLite WAL + DPAPI/AES-GCM (`local_store.py`).
-  - `/agent/os_tray` — *(TV2)* Bộ thực thi thời gian & chống lùi giờ M6 (`enforcer_core.py`, `time_enforcer.py`), kiểm soát ứng dụng SHA-256 (`app_controller.py`), cầu nối IPC `127.0.0.1:17890` (`ipc_bridge.py`), giao diện minh bạch cho trẻ (`tray_app.py`), Windows Service `LocalSystem` & Watchdog chống ẩn F5 (`win_service.py`, `acl_and_recovery.py`, `INSTALL_SERVICE.md`), và bộ chạy thực nghiệm M4/M5/M6 (`run_tv2_experiments.py`).
-- `/server` & `/dashboard` — *(TV3)* Máy chủ `OGK-Server` (FastAPI + SQLite WAL + Uvicorn TLS + Bảo mật F5 + `seed_demo.py`) và giao diện Web phụ huynh/trẻ em.
-- `/tests` — Kiểm thử tự động tách theo 3 nhánh trong `/tests/unit` và kịch bản đầu–cuối trong `/tests/integration`.
-- `/docs` — Hồ sơ báo cáo, `PRIVACY.md`, `THREATMODEL.md`, `AI_USAGE.md`, đề cương `BaoCaoKyThuatMang_Outline.md` (M1–M6) và `PHAN_CONG_VA_KE_HOACH.md`.
-- `/demo` — Kịch bản và video minh họa `/demo/video.mp4` (5–7 phút).
+- `/agent` - Mã nguồn `OGK-Agent` trên Windows 10/11 (x64):
+  - `/agent/shared` - Hợp đồng dữ liệu dùng chung (`contracts.py`), cấu hình (`config.py`) và chính sách mẫu (`mock_policy.json`).
+  - `/agent/net_sync` - *(TV1)* DNS Proxy `127.0.0.1:53/8000`, SafeSearch, chống DoH, đồng bộ HTTPS TLS Pinning (`sync_client.py`), kho SQLite WAL + DPAPI/AES-GCM (`local_store.py`).
+  - `/agent/os_tray` - *(TV2)* Bộ thực thi thời gian & chống lùi giờ M6 (`enforcer_core.py`, `time_enforcer.py`), kiểm soát ứng dụng SHA-256 (`app_controller.py`), cầu nối IPC `127.0.0.1:17890` (`ipc_bridge.py`), giao diện minh bạch cho trẻ (`tray_app.py`), Windows Service `LocalSystem` & Watchdog chống ẩn F5 (`win_service.py`, `acl_and_recovery.py`, `INSTALL_SERVICE.md`), và bộ chạy thực nghiệm M4/M5/M6 (`run_tv2_experiments.py`).
+- `/server` & `/dashboard` - *(TV3)* Máy chủ `OGK-Server` (FastAPI + SQLite WAL + Uvicorn TLS + Bảo mật F5 + `seed_demo.py`) và giao diện Web phụ huynh/trẻ em.
+- `/tests` - Kiểm thử tự động tách theo 3 nhánh trong `/tests/unit` và kịch bản đầu–cuối trong `/tests/integration`.
+- `/docs` - Hồ sơ báo cáo, `PRIVACY.md`, `THREATMODEL.md`, `AI_USAGE.md`, đề cương `BaoCaoKyThuatMang_Outline.md` (M1–M6) và `PHAN_CONG_VA_KE_HOACH.md`.
+- `/demo` - Kịch bản và video minh họa `/demo/video.mp4` (5–7 phút).
 
 ---
 
@@ -140,11 +162,11 @@ Nếu đã cài đủ thư viện trong môi trường ảo, có thể mở tr�
 
 > Dùng để kiểm thử đầy đủ cả 3 phân hệ (Server + Agent + Giao diện 2.5D) ngay trên máy cá nhân mà **không** chiếm cổng DNS `53` thật và **không** khóa màn hình thật.
 
-### Bước 1 — Cài đặt công cụ nền
+### Bước 1 - Cài đặt công cụ nền
 1. Cài **Python 3.11+ (64-bit)** từ https://www.python.org/downloads/ *(bắt buộc tích **Add python.exe to PATH**)*.
 2. Cài **Git** từ https://git-scm.com/download/win.
 
-### Bước 2 — Tải mã nguồn & Cài thư viện
+### Bước 2 - Tải mã nguồn & Cài thư viện
 ```powershell
 git clone https://github.com/NMPhucAI/MMT.git
 cd MMT
@@ -153,7 +175,7 @@ python -m venv .venv
 .\.venv\Scripts\pip.exe install -r server/requirements.txt -r agent/requirements.txt
 ```
 
-### Bước 3 — Tạo tệp cấu hình `.env` & Khởi tạo dữ liệu mẫu
+### Bước 3 - Tạo tệp cấu hình `.env` & Khởi tạo dữ liệu mẫu
 ```powershell
 # Sinh .env hợp lệ (khóa AES-256-GCM 32 byte, JWT secret và HMAC secret ngẫu nhiên)
 if (!(Test-Path .env)) {
@@ -179,32 +201,32 @@ print("Da tao .env thanh cong.")
 .\.venv\Scripts\python.exe -m server.seed_demo
 ```
 
-### Bước 4 — Mở hệ thống (3 cửa sổ PowerShell + 1 trình duyệt)
-- **Cửa sổ 1 — OGK-Server (HTTPS/WSS cổng `8443`):**
+### Bước 4 - Mở hệ thống (3 cửa sổ PowerShell + 1 trình duyệt)
+- **Cửa sổ 1 - OGK-Server (HTTPS/WSS cổng `8443`):**
   ```powershell
   cd MMT
   $env:OGK_DEV_MODE = "1"
   .\.venv\Scripts\python.exe -m server.app
   ```
-- **Trình duyệt — Web Phụ huynh:** truy cập `https://127.0.0.1:8443` *(chấp nhận chứng chỉ tự ký)*, đăng nhập `phuhuynh.demo@ogk.local` / `DongHanhCungCon#2026`, vào hồ sơ **Bé Bình** → tích đồng ý → bấm **Tạo mã ghép đôi** (lấy mã 8 ký tự cho lần chạy đầu).
-- **Cửa sổ 2 — Lõi OGK-Agent (IPC `17890` + DNS Proxy `8000` + WSS/Heartbeat):**
+- **Trình duyệt - Web Phụ huynh:** truy cập `https://127.0.0.1:8443` *(chấp nhận chứng chỉ tự ký)*, đăng nhập `phuhuynh.demo@ogk.local` / `DongHanhCungCon#2026`, vào hồ sơ **Bé Bình** → tích đồng ý → bấm **Tạo mã ghép đôi** (lấy mã 8 ký tự cho lần chạy đầu).
+- **Cửa sổ 2 - Lõi OGK-Agent (IPC `17890` + DNS Proxy `8000` + WSS/Heartbeat):**
   ```powershell
   cd MMT
   $env:OGK_DEV_MODE = "1"
   # Lần đầu ghép đôi: thêm --enroll-code <MA_8_KY_TU> (các lần sau bỏ cờ này)
   .\.venv\Scripts\python.exe -m agent.os_tray.win_service --console --with-dns --enroll-code <MA_8_KY_TU>
   ```
-- **Cửa sổ 3 — App OGK Đồng hành 2.5D của trẻ:**
+- **Cửa sổ 3 - App OGK Đồng hành 2.5D của trẻ:**
   ```powershell
   cd MMT
   $env:OGK_DEV_MODE = "1"
   .\.venv\Scripts\python.exe -m agent.os_tray.tray_app --show
   ```
 
-### Bước 5 — Chạy bộ Kiểm thử Tự động (Unit + Integration + Privacy Audit)
+### Bước 5 - Chạy bộ Kiểm thử Tự động (Unit + Integration + Privacy Audit)
 ```powershell
-# Chạy toàn bộ bộ kiểm thử của cả 3 thành viên (139 test)
-.\.venv\Scripts\python.exe -m pytest -q
+# Chạy bộ kiểm thử của cả 3 thành viên
+.\.venv\Scripts\python.exe -m pytest tests -q
 
 # Kiểm toán tĩnh đảm bảo 0 API cấm (NT1–NT6) & kiểm tra rò rỉ tài nguyên
 .\.venv\Scripts\python.exe -W error::ResourceWarning -m pytest tests/unit/test_tv2_privacy_audit.py tests/unit/test_tv2_win_service.py tests/integration/test_tv2_integration_it02_it04.py -v
@@ -217,7 +239,7 @@ print("Da tao .env thanh cong.")
 > Dùng để nghiệm thu thực tế: **Máy thật (Host)** chạy `OGK-Server` + Web Phụ huynh, **Máy ảo Windows 10/11 x64 (Guest)** chạy dịch vụ `OGKAgent` (`LocalSystem`), chặn web/DNS cổng `53` thật (kể cả Tab Ẩn danh), chặn `.exe` qua SHA-256, khóa màn hình thật và phân tách tài khoản trẻ `Standard User`.
 > Khuyến nghị đặt mạng máy ảo ở chế độ **Bridged Adapter** để Máy thật và Máy ảo thấy nhau trong cùng mạng LAN.
 
-### Phần A — Chuẩn bị trên Máy thật (Host — chạy Server & Web Phụ huynh)
+### Phần A - Chuẩn bị trên Máy thật (Host - chạy Server & Web Phụ huynh)
 Mở PowerShell (**Run as Administrator**) tại thư mục repo trên Máy thật:
 ```powershell
 # 1. Xem địa chỉ IPv4 LAN của Máy thật (ví dụ 192.168.1.15)
@@ -241,9 +263,9 @@ $env:OGK_PORT = "8443"
 ```
 Mở trình duyệt trên Máy thật tại `https://<IP_HOST>:8443`, đăng nhập Phụ huynh (`phuhuynh.demo@ogk.local` / `DongHanhCungCon#2026`) để chuẩn bị tạo mã ghép đôi 8 ký tự.
 
-### Phần B — Tải mã nguồn & Cài đặt trên Máy ảo Windows 10/11 (Guest — máy trẻ)
+### Phần B - Tải mã nguồn & Cài đặt trên Máy ảo Windows 10/11 (Guest - máy trẻ)
 
-#### Bước 1 — Cài Python 3.11+ (x64), Git và tải mã nguồn nhóm
+#### Bước 1 - Cài Python 3.11+ (x64), Git và tải mã nguồn nhóm
 Mở PowerShell (**Run as Administrator**) trong Máy ảo:
 ```powershell
 # Cài nhanh Python 3.12 và Git (hoặc tải trực tiếp từ python.org và git-scm.com)
@@ -261,7 +283,7 @@ python -m venv .venv
 .\.venv\Scripts\pip.exe install -r agent/requirements.txt
 ```
 
-#### Bước 2 — Đặt `OGK_DEV_MODE=0`, cấu hình đồng bộ, khóa ACL & tạo tài khoản trẻ
+#### Bước 2 - Đặt `OGK_DEV_MODE=0`, cấu hình đồng bộ, khóa ACL & tạo tài khoản trẻ
 Chép file `server.crt` từ Máy thật sang Máy ảo (ví dụ đặt tạm ở `C:\OGK\server.crt`), rồi chạy trên PowerShell (**Run as Administrator**):
 ```powershell
 cd C:\OGK\MMT
@@ -280,14 +302,14 @@ New-Item -ItemType Directory -Force -Path "C:\ProgramData\OGK" | Out-Null
 Copy-Item "C:\OGK\server.crt" "C:\ProgramData\OGK\server.crt" -Force
 icacls "C:\ProgramData\OGK" /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F"
 
-# 3. Tạo tài khoản trẻ Standard User (không có quyền Admin — F5)
+# 3. Tạo tài khoản trẻ Standard User (không có quyền Admin - F5)
 net user BeBinh "MatKhauHocTap#2026" /add
 net localgroup Users BeBinh /add
 ```
 
 > **Quan trọng:** Lệnh `setx ... /M` chỉ có hiệu lực ở cửa sổ PowerShell mới. Hãy **đóng cửa sổ PowerShell hiện tại rồi mở lại một cửa sổ PowerShell (Run as Administrator) mới**, gõ `echo $env:OGK_DEV_MODE` thấy ra `0` rồi mới chạy Bước 3!
 
-#### Bước 3 — Ghép đôi, cài Windows Service `OGKAgent` & khóa DNS/Firewall thật
+#### Bước 3 - Ghép đôi, cài Windows Service `OGKAgent` & khóa DNS/Firewall thật
 Trên cửa sổ PowerShell (**Run as Administrator**) mới mở:
 ```powershell
 cd C:\OGK\MMT
@@ -312,7 +334,7 @@ schtasks.exe /Create /TN "OGKTrayUI" /SC ONLOGON /RL LIMITED /F /TR "`"$pythonw`
 ipconfig /flushdns
 ```
 
-#### Bước 4 — Đăng nhập tài khoản trẻ & Kiểm tra thực tế
+#### Bước 4 - Đăng nhập tài khoản trẻ & Kiểm tra thực tế
 1. Đăng xuất tài khoản Admin trên Máy ảo → đăng nhập tài khoản **`BeBinh`** (`MatKhauHocTap#2026`).
 2. Nếu Tray UI chưa tự hiện cửa sổ, mở PowerShell (quyền thường) chạy:
    ```powershell
@@ -323,7 +345,7 @@ ipconfig /flushdns
    - Góc dưới phải Taskbar luôn hiện biểu tượng **OGK** (NT1) và Web Phụ huynh trên Máy thật báo thiết bị **Online**.
    - Mở trình duyệt (thường hoặc **Tab Ẩn danh `Ctrl+Shift+N`**): vào `wikipedia.org` và `tongdai111.vn` bình thường; vào `facebook.com` hoặc `blocked-sim-01.example` bị chặn `NXDOMAIN` kèm popup giải thích lý do (NT4).
 
-#### Bước 5 — Khôi phục mạng & Gỡ dịch vụ sau khi nghiệm thu (khi cần)
+#### Bước 5 - Khôi phục mạng & Gỡ dịch vụ sau khi nghiệm thu (khi cần)
 Mở PowerShell (**Run as Administrator**) trong Máy ảo:
 ```powershell
 cd C:\OGK\MMT

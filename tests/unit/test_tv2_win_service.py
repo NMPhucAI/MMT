@@ -153,6 +153,44 @@ class TestTv2AclAndRecovery(unittest.TestCase):
 
 
 class TestTv2OrchestratorAndWatchdog(unittest.TestCase):
+    def test_family_dns_requires_visible_tray_and_stops_on_icon_failure(self):
+        from unittest.mock import patch, Mock
+        from agent.os_tray.family_dns import FamilyDns
+
+        with tempfile.TemporaryDirectory() as tmp:
+            orch = OgkAgentOrchestrator(
+                config=_dev_config(Path(tmp)), policy=_load_mock_policy(),
+                ipc_port=0, dns_port=0, enable_dns=True, tray_startup_grace_sec=0,
+                strict_stop_on_missing_tray=False, process_backend=_EmptyProcessBackend(),
+            )
+            proxy = orch.dns_proxy
+            family = FamilyDns(proxy, orch._policy)
+            orch.dns_proxy = family
+            helper = Mock()
+            helper.poll.return_value = None
+            helper.wait.return_value = 0
+            helper.stdin.closed = False
+            with patch.object(family, "start"), patch("agent.os_tray.family_dns.query_dns") as query, \
+                    patch("agent.os_tray.family_dns.subprocess.Popen", return_value=helper), \
+                    patch("agent.os_tray.family_dns.powershell"), \
+                    patch.object(subprocess, "CREATE_NO_WINDOW", 0, create=True), orch:
+                query.return_value.header.rcode = 0
+                try:
+                    orch.step_once()
+                    family.reconcile(True)
+                    self.assertFalse(family.bound)
+                    with IpcBridgeClient(base_url=orch.ipc.base_url, token=orch.ipc.token) as client:
+                        client.send_tray_heartbeat(tray_visible=True, pid=9999)
+                        orch.step_once()
+                        family.reconcile(True)
+                        self.assertTrue(family.bound)
+                        client.send_tray_heartbeat(tray_visible=False, pid=9999)
+                        family.reconcile(True)
+                        self.assertFalse(family.bound)
+                        self.assertTrue(orch.wait_until_stopped(timeout=1))
+                finally:
+                    family.release()
+
     def test_03_anti_stealth_watchdog_pauses_and_resumes_on_tray_heartbeat(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = _dev_config(Path(tmp))

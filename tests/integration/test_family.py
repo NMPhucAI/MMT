@@ -5,6 +5,7 @@ import ssl
 import tempfile
 import unittest
 import zipfile
+from http.cookiejar import DefaultCookiePolicy
 from types import SimpleNamespace
 from pathlib import Path
 from unittest.mock import patch
@@ -19,6 +20,17 @@ from windows.ogk_child import pair
 from agent.net_sync.local_store import LocalStore
 from agent.net_sync.sync_client import SyncAuthError, SyncClient, SyncClientConfig
 from agent.os_tray.win_service import load_dotenv_file
+
+
+def loopback_client(url):
+    # Emulate a browser's Secure-cookie exception only for the local dashboard.
+    assert httpx.URL(url).host == "127.0.0.1"
+    policy = DefaultCookiePolicy(allowed_domains=["127.0.0.1"], secure_protocols=("http", "https"))
+    client = httpx.Client(base_url=url, trust_env=False, follow_redirects=True)
+    client.cookies.jar.set_policy(policy)
+    # httpx constructs a fresh cookie jar for each redirect, losing the policy.
+    client.event_hooks["request"].append(client.cookies.set_cookie_header)
+    return client
 
 
 class FamilyTest(unittest.TestCase):
@@ -60,11 +72,10 @@ class FamilyTest(unittest.TestCase):
                 lan.bind(("127.0.0.1", 0))
                 port = lan.getsockname()[1]
                 app = prepare(parent, "127.0.0.1", port, installer)
-                with FamilyServer(app, web, lan) as server, httpx.Client(
-                    base_url=server.url, trust_env=False, follow_redirects=True
-                ) as c:
+                with FamilyServer(app, web, lan) as server, loopback_client(server.url) as c:
                     self.assertNotEqual(c.get("/family/package").status_code, 200)
                     page = c.post("/register", data=dict(display_name="Parent", **login))
+                    self.assertIn("; Secure", page.history[0].headers["set-cookie"])
                     self.assertEqual(page.url.path, "/parent")
                     csrf = re.search(r'name="csrf_token"\s+value="([^"]+)"', page.text)[1]
                     child = c.post("/parent/children", data=dict(display_name="Mai", csrf_token=csrf))
@@ -118,9 +129,8 @@ class FamilyTest(unittest.TestCase):
                 web.bind(("127.0.0.1", 0))
                 lan.bind(("127.0.0.1", 0))
                 app = prepare(parent, "127.0.0.1", lan.getsockname()[1], installer)
-                with FamilyServer(app, web, lan) as server, httpx.Client(
-                    base_url=server.url, trust_env=False, follow_redirects=True
-                ) as c:
+                with FamilyServer(app, web, lan) as server, loopback_client(server.url) as c:
                     page = c.post("/login", data=login)
+                    self.assertIn("; Secure", page.history[0].headers["set-cookie"])
                     self.assertEqual(page.url.path, "/parent")
                     self.assertIn(child_id, page.text)

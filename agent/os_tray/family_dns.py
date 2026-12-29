@@ -64,6 +64,12 @@ class FamilyDns:
         self.worker = threading.Thread(target=self.run, name="ogk-family-dns", daemon=True)
         self.process = None
         self.bound = False
+        self.tray_visible = False
+
+    def set_tray_visible(self, visible: bool) -> None:
+        if self.tray_visible != visible:
+            self.tray_visible = visible
+            self.changed.set()
 
     def start(self):
         self.worker.start()
@@ -94,7 +100,7 @@ class FamilyDns:
             self.bound = False
 
     def reconcile(self, flush):
-        if not (self.policy.dns_filtering or self.policy.enforce_safesearch):
+        if not self.tray_visible or not (self.policy.dns_filtering or self.policy.enforce_safesearch):
             self.release()
             return
         if not self.bound:
@@ -104,7 +110,8 @@ class FamilyDns:
         answer = query_dns(".", *self.proxy.address, qtype="NS", timeout=4)
         if answer.header.rcode or not answer.rr:
             raise OSError("DNS health check failed")
-        if self.done.is_set():
+        if self.done.is_set() or not self.tray_visible:
+            self.release()
             return
         if self.process is None:
             self.process = subprocess.Popen(

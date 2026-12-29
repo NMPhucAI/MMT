@@ -103,6 +103,8 @@ class Setup {
             if (result != 0) throw new Exception("Không thể hoàn tất ghép đôi.");
             Sc("create " + Name + " binPath= \"\\\"" + Agent + "\\\" --service\" start= auto DisplayName= \"OGK Family\"");
             service = true;
+            // Recover after crashes only. An intentional Tray safety stop must stay stopped.
+            Sc("failure " + Name + " reset= 86400 actions= restart/5000/restart/5000/restart/10000");
             Sc("description " + Name + " \"OGK Family - child screen time and application limits\"");
             using (var control = new ServiceController(Name)) {
                 control.Start();

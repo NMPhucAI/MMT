@@ -88,7 +88,7 @@ def prepare(folder, address, port, installer):
     settings = ServerSettings(
         dev_mode=False, host=address, port=port, db_url=f"sqlite:///{db.as_posix()}",
         policy_hmac_secret=keys[:32].hex(), aes_gcm_key=keys[32:],
-        tls_cert_path=cert, tls_key_path=key, cookie_secure=False,
+        tls_cert_path=cert, tls_key_path=key, cookie_secure=True,
     )
     app = create_app(settings)
     app.state.templates.env.globals["family_assets"] = (

@@ -28,6 +28,7 @@ def test_family_dns_live_switches_and_cleanup():
     ])
     proxy = DnsProxy(policy, port=0)
     family = FamilyDns(proxy, policy)
+    family.set_tray_visible(True)
     helper = Mock()
     helper.poll.return_value = None
     helper.stdin.closed = False
@@ -62,6 +63,7 @@ def test_family_dns_live_switches_and_cleanup():
 def test_failed_probe_never_routes():
     proxy = Mock(address=("127.0.0.1", 53))
     family = FamilyDns(proxy, load_default_policy_6_11())
+    family.set_tray_visible(True)
     with patch("agent.os_tray.family_dns.query_dns", side_effect=TimeoutError), \
             patch("agent.os_tray.family_dns.restore_dns"), \
             patch("agent.os_tray.family_dns.subprocess.Popen") as start:

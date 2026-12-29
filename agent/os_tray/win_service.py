@@ -915,16 +915,19 @@ class OgkAgentOrchestrator:
 
     def _on_tray_reported_unavailable(self, reason: str) -> None:
         logger.warning("F5 Watchdog nhận báo lỗi trực tiếp từ Tray UI: %s", reason)
-        self._activate_anti_stealth_guard(reason)
+        # A failed icon is different from waiting for a child to log in.
+        self._activate_anti_stealth_guard(reason, icon_failed=True)
 
-    def _activate_anti_stealth_guard(self, reason: str) -> WatchdogStatus:
+    def _activate_anti_stealth_guard(self, reason: str, *, icon_failed: bool = False) -> WatchdogStatus:
         with self._lock:
             self.anti_stealth_triggered = True
             self.time_enforcer.set_anti_stealth_paused(True)
             self.app_controller.set_paused(True)
-            stop_req = False
-            if self._strict_stop_on_missing_tray:
-                stop_req = True
+            family = isinstance(self.dns_proxy, FamilyDns)
+            if family:
+                self.dns_proxy.set_tray_visible(False)
+            stop_req = self._strict_stop_on_missing_tray or (family and icon_failed)
+            if stop_req:
                 self._stop_event.set()
             status = WatchdogStatus(
                 tray_healthy=False,
@@ -961,6 +964,8 @@ class OgkAgentOrchestrator:
         )
         if healthy:
             with self._lock:
+                if isinstance(self.dns_proxy, FamilyDns):
+                    self.dns_proxy.set_tray_visible(True)
                 self.time_enforcer.set_anti_stealth_paused(False)
                 self.app_controller.set_paused(False)
                 self.last_watchdog_status = WatchdogStatus(
