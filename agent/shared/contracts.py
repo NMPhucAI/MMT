@@ -118,6 +118,7 @@ class PolicyPayload:
         default_factory=lambda: [[True] * 48 for _ in range(7)]
     )
     # F2: Cưỡng chế SafeSearch & chống DoH
+    dns_filtering: bool = True
     enforce_safesearch: bool = True
     block_doh_endpoints: bool = True
     # F2 & NT6: Danh sách quy tắc ứng dụng và tên miền
@@ -135,7 +136,11 @@ class PolicyPayload:
 
     def canonical_json(self) -> str:
         """Chuỗi JSON chuẩn hóa (sort_keys) để tính chữ ký HMAC nhất quán giữa Server và Agent."""
-        return json.dumps(asdict(self), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        # Keep the signed representation of existing policies with filtering on.
+        data = asdict(self)
+        if self.dns_filtering is True:
+            del data["dns_filtering"]
+        return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 @dataclass

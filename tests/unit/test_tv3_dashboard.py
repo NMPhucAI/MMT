@@ -148,6 +148,8 @@ class TestTv3Dashboard(unittest.TestCase):
         self.assertEqual(get_pol.status_code, 200)
         self.assertIn("tongdai111.vn", get_pol.text)
         self.assertIn("initScheduleGrid", get_pol.text)
+        for field in ("dns_filtering", "enforce_safesearch"):
+            self.assertRegex(get_pol.text, rf'name="{field}"[^>]*checked')
 
         custom_schedule = [[s >= 14 and s < 42 for s in range(48)] for _ in range(7)]
         save_ok = self.client.post(
@@ -190,6 +192,8 @@ class TestTv3Dashboard(unittest.TestCase):
             self.assertEqual(pol.policy_version, 2)
             payload = json.loads(pol.payload_json)
             self.assertEqual(payload["weekday_quota_min"], 75)
+            self.assertFalse(payload["dns_filtering"])
+            self.assertTrue(payload["enforce_safesearch"])
             self.assertEqual(payload["weekend_quota_min"], 110)
             self.assertFalse(payload["weekly_schedule_7x48"][0][0])
             self.assertTrue(payload["weekly_schedule_7x48"][0][14])

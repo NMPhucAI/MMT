@@ -36,7 +36,7 @@ def get_device_policy(
     device: Device = Depends(get_authenticated_device),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Trả gói chính sách ký HMAC-SHA256 đúng 17 trường cho OGK-Agent (khớp TV1)."""
+    """Trả chính sách 18 trường đã ký HMAC-SHA256 cho OGK-Agent."""
     signed = get_active_signed_policy_dict(db, device.child_id)
     if signed is None:
         child = db.get(ChildProfile, device.child_id)

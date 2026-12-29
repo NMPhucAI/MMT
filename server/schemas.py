@@ -329,6 +329,7 @@ class PolicyUpdateIn(BaseModel):
     weekly_schedule_7x48: list[list[bool]] = Field(
         default_factory=lambda: [[True] * 48 for _ in range(7)]
     )
+    dns_filtering: bool = True
     enforce_safesearch: bool = True
     block_doh_endpoints: bool = True
     blocked_categories: list[str] = Field(

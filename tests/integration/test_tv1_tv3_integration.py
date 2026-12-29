@@ -264,7 +264,7 @@ class TestTv1Tv3Integration(unittest.TestCase):
         return client
 
     def test_it01_enroll_hmac_policy_and_tls_pin_rejection(self) -> None:
-        """IT-01: Sai pin TLS bị từ chối; đúng pin ghép đôi, lưu mã hóa và xác minh HMAC 17 trường."""
+        """IT-01: Sai pin TLS bị từ chối; đúng pin ghép đôi, lưu mã hóa và xác minh HMAC 18 trường."""
         store = self._new_local_store()
         bad_sync = self._new_sync_client(store, pinned_sha256="0" * 64)
         with self.assertRaises(CertificatePinningError):
@@ -300,8 +300,8 @@ class TestTv1Tv3Integration(unittest.TestCase):
         self.assertIsNotNone(envelope)
         assert envelope is not None
         self.assertTrue(envelope.verify(self._hmac_secret))
-        self.assertEqual(len(fields(PolicyPayload)), 17)
-        self.assertEqual(len(fields(envelope.payload)), 17)
+        self.assertEqual(len(fields(PolicyPayload)), 18)
+        self.assertEqual(len(fields(envelope.payload)), 18)
         self.assertEqual(envelope.payload.child_id, child_id)
         self.assertIn("tongdai111.vn", envelope.payload.emergency_allow_domains)
 

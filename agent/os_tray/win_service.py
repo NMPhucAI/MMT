@@ -38,6 +38,7 @@ import httpx
 
 from agent.net_sync.dns_engine import load_default_policy_6_11
 from agent.net_sync.dns_proxy import DnsProxy
+from agent.os_tray.family_dns import FamilyDns
 from agent.net_sync.local_store import LocalStore, LocalStoreError, SecretProtectionError
 from agent.net_sync.sync_client import (
     PinnedHTTPTransport,
@@ -710,7 +711,7 @@ class OgkAgentOrchestrator:
         self.app_controller.set_block_notice_callback(self.ipc.publish_app_block)
 
         # Plug-in nhánh TV1: DNS Proxy (tùy chọn bật)
-        self.dns_proxy: DnsProxy | None = None
+        self.dns_proxy: DnsProxy | FamilyDns | None = None
         if enable_dns:
             self.dns_proxy = DnsProxy(
                 self._policy,
@@ -1040,10 +1041,13 @@ if _HAS_PYWIN32:
                 (self._svc_name_, "OGKAgent started transparently (NT1-NT6)."),
             )
             orch, sync_client = build_live_orchestrator_from_env(
-                enable_dns=not self.family_install,
+                enable_dns=True,
                 service_mode=True,
                 **({"strict_stop_on_missing_tray": False} if self.family_install else {}),
             )
+            if self.family_install:
+                assert isinstance(orch.dns_proxy, DnsProxy)
+                orch.dns_proxy = FamilyDns(orch.dns_proxy, orch._policy)
             self._orchestrator = orch
             logger.info(
                 "OGKAgent Windows Service khởi động: mode=%s, device_id=%s, strict_tray=%s — %s",

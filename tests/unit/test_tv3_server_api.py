@@ -381,7 +381,7 @@ class TestTv3ServerApi(unittest.TestCase):
             401,
         )
 
-    def test_12_policy_17_fields_hmac_versioning_and_nt6_emergency_protection(self) -> None:
+    def test_12_policy_18_fields_hmac_versioning_and_nt6_emergency_protection(self) -> None:
         _, csrf = _register_and_login(self.client, "policy@ogk.local")
         child, dev = _create_child_and_enroll(self.client, csrf)
         bearer = {"Authorization": f"Bearer {dev['access_token']}"}
@@ -390,7 +390,7 @@ class TestTv3ServerApi(unittest.TestCase):
         self.assertEqual(pol_resp.status_code, 200)
         pol_json = pol_resp.json()
         expected_fields = {f.name for f in fields(PolicyPayload)}
-        self.assertEqual(len(expected_fields), 17)
+        self.assertEqual(len(expected_fields), 18)
         self.assertEqual(set(pol_json["payload"].keys()), expected_fields)
         envelope = SignedPolicyEnvelope(
             payload=PolicyPayload(**pol_json["payload"]),

@@ -296,6 +296,9 @@ class DnsProxy:
             self._slots.release()
 
     def _answer(self, query: DNSRecord) -> DNSRecord:
+        if str(query.q.qname) == "." and query.q.qtype == QTYPE.NS:
+            # Never cache the service health probe or report it as child activity.
+            return self._forward(query)
         name = normalize_domain(str(query.q.qname))
         for _ in range(3):
             with self._lock:

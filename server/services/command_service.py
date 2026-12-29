@@ -288,6 +288,7 @@ async def resolve_child_feedback(
                 weekend_quota_min=current_payload.weekend_quota_min,
                 category_budgets_min=dict(current_payload.category_budgets_min),
                 weekly_schedule_7x48=[list(day) for day in current_payload.weekly_schedule_7x48],
+                dns_filtering=current_payload.dns_filtering,
                 enforce_safesearch=current_payload.enforce_safesearch,
                 block_doh_endpoints=current_payload.block_doh_endpoints,
                 blocked_categories=list(current_payload.blocked_categories),

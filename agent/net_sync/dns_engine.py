@@ -336,7 +336,7 @@ class DnsPolicyEvaluator:
                 )
 
         # 2. F2 (NÊN CÓ): Chống vượt rào bằng DNS-over-HTTPS (DoH)
-        if self.policy.block_doh_endpoints:
+        if self.policy.dns_filtering and self.policy.block_doh_endpoints:
             if norm in DOH_CANARY_DOMAINS:
                 return DnsDecision(
                     action="NXDOMAIN_CANARY",
@@ -365,6 +365,9 @@ class DnsPolicyEvaluator:
                 redirect_target=SAFESEARCH_CNAME_TARGETS[norm],
                 category=self.classify(norm),
             )
+
+        if not self.policy.dns_filtering:
+            return DnsDecision(action="ALLOW", matched_domain=subject, category=self.classify(norm))
 
         # 4. Đối chiếu danh sách quy tắc tên miền cụ thể (ưu tiên rule cụ thể hơn category)
         for rule in self.policy.domain_rules:

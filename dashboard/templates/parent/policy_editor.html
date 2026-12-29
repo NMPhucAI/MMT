@@ -94,7 +94,16 @@
       </div>
     </div>
 
-    <div class="mt-4 flex flex-col sm:flex-row gap-4 text-sm text-slate-700">
+    <h3 class="mt-4 text-sm font-semibold text-slate-900">Bảo vệ khi duyệt web</h3>
+    <p class="text-xs text-slate-500 mt-1">Hai lựa chọn hoạt động độc lập trên máy con đã cập nhật.
+      Tắt cả hai để dùng lại DNS của Windows.</p>
+    <div class="mt-4 flex flex-col gap-4 text-sm text-slate-700">
+      <label class="inline-flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" name="dns_filtering" value="true"
+          {% if policy_data.dns_filtering %}checked{% endif %}
+          class="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600" />
+        <span>Lọc website theo nhóm nội dung và tên miền (DNS)</span>
+      </label>
       <label class="inline-flex items-center gap-2 cursor-pointer">
         <input
           type="checkbox"
@@ -113,7 +122,7 @@
           {% if policy_data.block_doh_endpoints %}checked{% endif %}
           class="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
         />
-        <span>Chặn DNS mã hóa ngoài (DoH) để lọc web ổn định</span>
+        <span>Chặn các máy chủ DoH đã biết khi bật lọc website</span>
       </label>
     </div>
   </section>

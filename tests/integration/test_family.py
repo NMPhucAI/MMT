@@ -83,6 +83,8 @@ class FamilyTest(unittest.TestCase):
                         self.assertEqual(remote.get(f"https://127.0.0.1:{port}/register").status_code, 404)
                     policy = pair(root, code, port, dev_mode=True)
                     self.assertEqual(policy.child_id, child_id)
+                    self.assertTrue(policy.dns_filtering)
+                    self.assertTrue(policy.enforce_safesearch)
                     self.assertNotIn(app.state.settings.policy_hmac_secret, (root / ".env").read_text())
                     response = c.post(f"/parent/children/{child_id}/policy",
                                       data=dict(csrf_token=csrf, weekday_quota_min=72))
@@ -96,7 +98,18 @@ class FamilyTest(unittest.TestCase):
                     with LocalStore(root / "ogk_agent.sqlite3", dev_mode=True) as store:
                         with SyncClient(config=config, store=store) as client:
                             self.assertTrue(client.send_heartbeat(used_sec_today=60).policy_updated)
-                            self.assertEqual(store.load_policy(config.hmac_secret).payload.weekday_quota_min, 72)
+                            saved = store.load_policy(config.hmac_secret).payload
+                            self.assertEqual(saved.weekday_quota_min, 72)
+                            self.assertFalse(saved.dns_filtering)
+                            self.assertFalse(saved.enforce_safesearch)
+                            response = c.post(f"/parent/children/{child_id}/policy",
+                                              data=dict(csrf_token=csrf, dns_filtering="true",
+                                                        enforce_safesearch="true"))
+                            self.assertEqual(response.status_code, 200)
+                            self.assertTrue(client.send_heartbeat(used_sec_today=60).policy_updated)
+                            restored = store.load_policy(config.hmac_secret).payload
+                            self.assertTrue(restored.dns_filtering)
+                            self.assertTrue(restored.enforce_safesearch)
                             client.refresh_tokens()
                     with self.assertRaises(SyncAuthError):
                         pair(root, code, port, dev_mode=True)

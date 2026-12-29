@@ -99,6 +99,10 @@ def main():
             del os.environ[name]
     os.environ["OGK_DEV_MODE"] = "0"
     folder = AgentConfig.from_env().data_dir
+    if sys.argv[1:] == ["--restore-dns"]:
+        from agent.os_tray.family_dns import restore_dns
+        restore_dns()
+        return 0
     if sys.argv[1:] == ["--pair"]:
         return wizard(folder)
     if sys.argv[1:] == ["--tray"]:
@@ -107,7 +111,7 @@ def main():
         import win32security
         handle = win32security.OpenProcessToken(win32api.GetCurrentProcess(), win32con.TOKEN_QUERY)
         try:
-            groups = win32security.GetTokenInformation(token, win32security.TokenGroups)
+            groups = win32security.GetTokenInformation(handle, win32security.TokenGroups)
             if any(win32security.ConvertSidToStringSid(sid) == "S-1-5-32-544" for sid, _ in groups):
                 return 0
         finally:

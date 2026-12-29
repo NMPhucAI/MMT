@@ -8,17 +8,39 @@
 
 | Bạn muốn làm gì? | Tải tệp |
 | --- | --- |
-| Quản lý máy con từ máy phụ huynh | [Tải OGK-Parent.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-beta.1/OGK-Parent.exe) |
+| Quản lý máy con từ máy phụ huynh | [Tải OGK-Parent.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-beta.2/OGK-Parent.exe) |
 | Cài trên máy con | Mở hồ sơ trẻ trên máy phụ huynh và chọn **Tải bộ cài cho máy con** |
-| Xem thử giao diện với dữ liệu mẫu | [Tải OGK-Demo.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-beta.1/OGK-Demo.exe) |
+| Xem thử giao diện với dữ liệu mẫu | [Tải OGK-Demo.exe](https://github.com/NMPhucAI/MMT/releases/download/v0.1.0-beta.2/OGK-Demo.exe) |
 
-Đăng nhập GitHub bằng tài khoản có quyền truy cập kho để tải [bản thử nghiệm](https://github.com/NMPhucAI/MMT/releases/tag/v0.1.0-beta.1).
+Đăng nhập GitHub bằng tài khoản có quyền truy cập kho để tải [bản thử nghiệm](https://github.com/NMPhucAI/MMT/releases/tag/v0.1.0-beta.2).
 Nhấp đúp vào tệp đã tải để chạy, không cần cài Python.
-Bản gia đình hiện chưa bật lọc DNS.
+Hồ sơ mới mặc định bật lọc website qua DNS và SafeSearch.
 
 **Vì sao không có OGK-Con.zip trên GitHub?**
 Máy phụ huynh tự tạo `OGK-Con.zip` gồm bộ cài `OGK-Setup.exe` và chứng chỉ `OGK.crt` riêng để máy con nhận diện đúng máy phụ huynh.
 Hãy chuyển nguyên tệp ZIP sang máy con, giải nén rồi chạy `OGK-Setup.exe`.
+
+## Cập nhật từ beta 1
+
+1. Đóng OGK trên máy phụ huynh rồi mở bản mới bằng cùng tài khoản Windows và địa chỉ IP.
+2. Tải lại `OGK-Con.zip` từ hồ sơ trẻ.
+3. Trên máy con, đăng xuất tài khoản trẻ và dùng tài khoản quản trị chạy bộ cài cũ để gỡ.
+   Gỡ cài đặt xóa dữ liệu cục bộ trên máy con, nên chờ đồng bộ xong trước khi gỡ.
+4. Thu hồi thiết bị cũ trên Dashboard, tạo mã ghép đôi mới và cài lại từ ZIP mới.
+   Chỉ cập nhật máy phụ huynh sẽ không bật được DNS trên máy con cũ.
+
+## Bảo vệ khi duyệt web
+
+Vào **Hồ sơ trẻ > Chính sách > Bảo vệ khi duyệt web**, chọn các mục cần dùng rồi bấm **Lưu & đồng bộ xuống máy con**.
+Lựa chọn SafeSearch đã lưu của hồ sơ cũ được giữ nguyên.
+
+- **Lọc website** áp dụng danh sách tên miền, nhóm nội dung và tùy chọn chặn các máy chủ DoH đã biết.
+- **SafeSearch** áp dụng riêng cho `google.com`, `www.google.com` và `www.bing.com`.
+- Tắt cả hai để trở về DNS của Windows.
+  Khi bật ít nhất một mục, OGK chuyển các truy vấn DNS thông thường qua proxy cục bộ và chuyển tiếp truy vấn được phép tới Cloudflare (`1.1.1.1`).
+  Ứng dụng tự dùng DNS mã hóa hoặc VPN có thể bỏ qua bộ lọc.
+- Nếu cổng 53 bận, DNS thượng nguồn không phản hồi hoặc đã có quy tắc NRPT mặc định khác, OGK ưu tiên giữ kết nối mạng và thử lại.
+  Khi đó lựa chọn trên Dashboard vẫn được lưu nhưng việc lọc có thể tạm ngừng.
 
 ## Dùng trong gia đình trên Windows 10/11 64-bit
 
@@ -73,7 +95,6 @@ Nếu máy con là Azure VM, hãy làm theo [hướng dẫn kết nối Azure b�
   Nếu kết nối thất bại, kiểm tra mạng riêng, cổng TCP 8443 và chế độ cách ly thiết bị Wi-Fi.
   Không chuyển tiếp cổng ra Internet.
 - Dịch vụ Windows của máy con tự khởi động và giao diện tự mở khi tài khoản tiêu chuẩn đăng nhập.
-  Bản gia đình áp dụng giới hạn thời gian và ứng dụng, chưa bật lọc DNS, SafeSearch hoặc chặn DoH.
   Khi mất kết nối, máy con có thể tiếp tục dùng chính sách đã lưu.
 - Để gỡ, đăng xuất tài khoản con hoàn toàn, vào tài khoản quản trị và chạy lại **OGK-Setup.exe**.
   Xác nhận gỡ và thu hồi thiết bị trên bảng phụ huynh.

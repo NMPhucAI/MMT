@@ -69,6 +69,8 @@ class Setup {
         Startup(false);
         if (Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + Name) != null)
             RemoveService();
+        if (Execute(Agent, "--restore-dns") != 0)
+            throw new Exception("Chưa khôi phục được DNS. Vui lòng thử gỡ lại OGK.");
         Directory.Delete(Data, true);
         Directory.Delete(Home, true);
         MessageBox.Show("Đã gỡ OGK. Hãy thu hồi thiết bị trên bảng phụ huynh.", "OGK");

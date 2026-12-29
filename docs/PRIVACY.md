@@ -4,6 +4,15 @@
 
 ---
 
+## DNS trên máy con dùng bản gia đình
+
+Lọc website và SafeSearch được bật mặc định cho hồ sơ mới.
+Khi ít nhất một mục đang hoạt động, các truy vấn DNS thông thường qua OGK có thể đến máy chủ Cloudflare (1.1.1.1) bằng DNS không mã hóa.
+Máy chủ DNS có thể thấy tên miền được hỏi và địa chỉ IP nguồn của kết nối.
+Quy tắc áp dụng cho toàn máy Windows, kể cả tài khoản quản trị.
+Phụ huynh có thể tắt cả hai mục trong Chính sách để dùng lại DNS của Windows.
+Khi proxy gặp lỗi, Windows có thể dùng DNS ban đầu và tạm ngừng lọc.
+
 ## Phần 1 — Bảng Ánh xạ Dữ liệu Đầy đủ (Dành cho Phụ huynh & Kiểm toán)
 
 Nguyên tắc: *Mọi trường không giải thích được mục đích cụ thể đều đã bị loại bỏ khỏi lược đồ cơ sở dữ liệu.*
