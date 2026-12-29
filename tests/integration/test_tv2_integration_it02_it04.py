@@ -419,6 +419,7 @@ class TestTv2IntegrationIt02It04(unittest.TestCase):
         import socket
         import ssl
         import threading
+        from unittest.mock import patch
 
         import httpx
         import uvicorn
@@ -589,7 +590,17 @@ class TestTv2IntegrationIt02It04(unittest.TestCase):
                                 )
                                 self.assertEqual(r_put.status_code, 200)
 
-                                hb = sync_client.send_heartbeat(used_sec_today=0)
+                                with patch.object(
+                                    orch.time_enforcer,
+                                    "sync_server_time",
+                                    wraps=orch.time_enforcer.sync_server_time,
+                                ) as clock_sync:
+                                    hb = sync_client.send_heartbeat(used_sec_today=0)
+                                    clock_sync.assert_called_once_with(hb.server_utc_iso)
+                                    clock_sync.reset_mock()
+                                    unchanged = sync_client.send_heartbeat(used_sec_today=0)
+                                    self.assertFalse(unchanged.policy_updated)
+                                    clock_sync.assert_called_once_with(unchanged.server_utc_iso)
                                 self.assertTrue(hb.policy_updated)
                                 self.assertEqual(fetch_calls, 1)
                                 self.assertEqual(te_versions, [2])

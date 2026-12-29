@@ -726,6 +726,8 @@ class OgkAgentOrchestrator:
         # Plug-in nhánh TV1: SyncClient (tùy chọn gắn)
         self.sync_client: Any | None = sync_client
         if self.sync_client is not None:
+            if hasattr(self.sync_client, "set_server_time_callback"):
+                self.sync_client.set_server_time_callback(self._sync_time)
             if hasattr(self.sync_client, "set_policy_callback"):
                 self.sync_client.set_policy_callback(self.handle_policy_update)
             if hasattr(self.sync_client, "set_command_callback"):
@@ -838,6 +840,9 @@ class OgkAgentOrchestrator:
     # ------------------------------------------------------------------
     # Nạp nóng chính sách & Thực thi lệnh khẩn (TV1 SyncClient → TV2)
     # ------------------------------------------------------------------
+
+    def _sync_time(self, server_utc_iso: str) -> None:
+        self.time_enforcer.sync_server_time(server_utc_iso)
 
     def handle_policy_update(self, new_policy: PolicyPayload) -> None:
         """Nạp nóng bản chính sách mới đồng thời vào TimeEnforcer, AppController và DnsProxy."""

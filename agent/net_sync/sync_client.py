@@ -553,6 +553,7 @@ class SyncClient:
         self._lock = threading.RLock()
         self._on_policy_updated = on_policy_updated
         self._on_command = on_command
+        self._on_server_time: Callable[[str], None] | None = None
         self._closed = False
         self._stop_event: threading.Event | None = None
         self._thread: threading.Thread | None = None
@@ -615,6 +616,11 @@ class SyncClient:
         """
         with self._lock:
             self._on_policy_updated = callback
+
+    def set_server_time_callback(self, callback: Callable[[str], None] | None) -> None:
+        """Đăng ký nơi nhận UTC sau khi xác thực phản hồi Heartbeat."""
+        with self._lock:
+            self._on_server_time = callback
 
     def set_command_callback(self, callback: Callable[[dict[str, Any]], None] | None) -> None:
         """Cập nhật hàm gọi lại khi nhận được lệnh khẩn từ máy chủ.
@@ -1128,6 +1134,14 @@ class SyncClient:
         measured_drift = (datetime.now(timezone.utc) - parsed_server_utc).total_seconds()
         self._store.set_sync_state("last_heartbeat_utc", server_utc_iso)
         self._store.set_sync_state("last_clock_drift_sec", f"{measured_drift:.3f}")
+
+        with self._lock:
+            time_cb = self._on_server_time
+        if time_cb is not None:
+            try:
+                time_cb(server_utc_iso)
+            except Exception:
+                logger.exception("Không cập nhật được giờ tin cậy từ Heartbeat.")
 
         fetched_policy_in_heartbeat = False
         fetched_policy_version: int | None = None
