@@ -1,0 +1,25 @@
+2026-12-29T07:30:52.3137891+00:00
+ogk-child-pc\children
+OGK-Child-PC
+
+Name      SessionId   Id
+----      ---------   --
+explorer          4 2808
+OGK-Agent         0 8792
+OGK-Agent         4 9524
+
+
+2026-12-29T07:30:52.4134065+00:00
+route=direct target=example.org
+http=200 tls=0 bytes=577
+curl=0 ExampleDomainTitle=True
+2026-12-29T07:30:52.5342203+00:00
+route=corsproxy.io target=example.org
+http=401 tls=0 bytes=81
+curl=0 ExampleDomainTitle=False
+2026-12-29T07:30:52.6470499+00:00
+route=api.allorigins.win target=example.org
+http=000 tls=0 bytes=0
+curl=28 ExampleDomainTitle=False
+Local filter control facebook.com: No such host is known
+curl: (28) Operation timed out after 12002 milliseconds with 0 bytes received

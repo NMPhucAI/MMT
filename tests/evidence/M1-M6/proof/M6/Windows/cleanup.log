@@ -1,0 +1,14 @@
+[SC] DeleteService SUCCESS
+
+Name          Status StartType
+----          ------ ---------
+vmictimesync Running    Manual
+w32time      Running Automatic
+
+
+VM IC Time Synchronization Provider
+2026-12-28T16:44:39.5285121+00:00
+Lab service exists: False
+Tray task exists: False
+Active OGK data exists: False
+DNS listener 53: False

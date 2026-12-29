@@ -1,0 +1,4 @@
+scenario,expected,observed,start_mono_s,end_mono_s,recovery_s,boundary
+network_path_down,keep cached policy and reconnect,v2 NXDOMAIN then v3 applied,22414.524,22417.126,2.602,SSH link relaunch to WSS accept
+server_crash,keep cached policy and reconnect,v3 NXDOMAIN then v4 applied,22435.829,22437.298,1.469,health 200 to WSS accept
+agent_kill,SCM restart and resume,PID 172 to 676 v4 restored then v5 applied,34445.031,34451.187,6.159,kill to IPC SQLite and DNS sample

@@ -1,0 +1,21 @@
+2026-12-28 13:48:27Z Azure VM abcdef 3.12.10
+2026-12-28 13:48:27Z Agent example.com NXDOMAIN
+2026-12-28 13:48:28Z DoT loopback TCP 853 TLSv1.3 127.0.0.1
+2026-12-28 13:48:28Z DNS before ('168.63.129.16',) DHCP True
+2026-12-28 13:48:28Z Temporary user OGKLab456d13 ['Users']
+2026-12-28 13:48:28Z Interactive logon OGKLab456d13 Agent DNS NXDOMAIN
+2026-12-28 13:48:28Z DNS registry write WinError 5 PROCESS_TERMINATE WinError 5
+2026-12-28 13:48:28Z Temporary user removed and absence verified OGKLab456d13
+2026-12-28 13:48:29Z DNS during ('8.8.8.8',) WMI 0
+2026-12-28 13:48:29Z Agent control NXDOMAIN
+2026-12-28 13:48:29Z Selected resolver example.com NOERROR 2 answers
+2026-12-28 13:48:29Z Reset DHCP 68
+2026-12-28 13:48:30Z Reset DHCP 68
+2026-12-28 13:48:31Z Reset DHCP 68
+2026-12-28 13:48:32Z DNS after ('8.8.8.8',) DHCP False
+2026-12-28 13:48:32Z Traceback (most recent call last):
+  File "C:\Users\azureuser\Desktop\M3Check.pyw", line 138, in test
+    assert not manual() and getdns()==old
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+

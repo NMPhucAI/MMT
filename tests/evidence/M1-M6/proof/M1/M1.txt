@@ -1,0 +1,8 @@
+    1 0.000000000     127.0.0.1 → 127.0.0.1    DNS 61 Standard query 0xa23c A moet.gov.vn
+    2 0.080181800 0.080181800    127.0.0.1 → 127.0.0.1    DNS 77 Standard query response 0xa23c A moet.gov.vn A 117.5.229.196
+    3 0.280926300 0.200744500    127.0.0.1 → 127.0.0.1    DNS 62 Standard query 0x8570 A facebook.com
+    4 0.281700800 0.000774500    127.0.0.1 → 127.0.0.1    DNS 62 Standard query response 0x8570 No such name A facebook.com
+    5 0.482523800 0.200823000    127.0.0.1 → 127.0.0.1    DNS 64 Standard query 0x4e9e A www.google.com
+    6 0.524945700 0.042421900    127.0.0.1 → 127.0.0.1    DNS 110 Standard query response 0x4e9e A www.google.com CNAME forcesafesearch.google.com A 216.239.38.120
+    7 0.725753900 0.200808200    127.0.0.1 → 127.0.0.1    DNS 73 Standard query 0x2abc A use-application-dns.net
+    8 0.726385100 0.000631200    127.0.0.1 → 127.0.0.1    DNS 73 Standard query response 0x2abc No such name A use-application-dns.net

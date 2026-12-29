@@ -1,0 +1,27 @@
+2026-12-29T07:27:38.9838362+00:00
+ogk-child-pc\children
+
+Name      SessionId   Id
+----      ---------   --
+OGK-Agent         0 8792
+OGK-Agent         4 9524
+
+
+2026-12-29T07:27:39.0452194+00:00
+Windows example.org 172.66.157.237,104.20.26.136,2606:4700:10::6814:1a88,2606:4700:10::ac42:9ded
+Windows facebook.com No such host is known
+Windows www.google.com 216.239.38.120,2001:4860:4802:32::78
+HTTPS DNS control via provider IP, example.org A
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":true,"CD":false,"Question":[{"name":"example.org","type":1}],"Answer":[{"name":"example.org","type":1,"TTL":25,"data":"172.66.157.237"},{"name":"example.org","type":1,"TTL":25,"data":"104.20.26.136"}]}curl exit=0
+2026-12-29T07:27:40.1526530+00:00
+Windows example.org 172.66.157.237,104.20.26.136,2606:4700:10::6814:1a88,2606:4700:10::ac42:9ded
+Windows facebook.com No such host is known
+Windows www.google.com 216.239.38.120,2001:4860:4802:32::78
+HTTPS DNS control via provider IP, example.org A
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":true,"CD":false,"Question":[{"name":"example.org","type":1}],"Answer":[{"name":"example.org","type":1,"TTL":24,"data":"172.66.157.237"},{"name":"example.org","type":1,"TTL":24,"data":"104.20.26.136"}]}curl exit=0
+2026-12-29T07:27:41.2030700+00:00
+Windows example.org 172.66.157.237,104.20.26.136,2606:4700:10::6814:1a88,2606:4700:10::ac42:9ded
+Windows facebook.com No such host is known
+Windows www.google.com 216.239.38.120,2001:4860:4802:32::78
+HTTPS DNS control via provider IP, example.org A
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":true,"CD":false,"Question":[{"name":"example.org","type":1}],"Answer":[{"name":"example.org","type":1,"TTL":42,"data":"104.20.26.136"},{"name":"example.org","type":1,"TTL":42,"data":"172.66.157.237"}]}curl exit=0

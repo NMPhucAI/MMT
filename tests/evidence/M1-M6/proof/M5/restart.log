@@ -1,0 +1,8 @@
+
+Status   Name               DisplayName                           
+------   ----               -----------                           
+Running  OGKAgent           OGK Child Companion - M56 lab         
+2026-12-28T16:41:09.4401103+00:00
+
+
+2026-12-28T16:41:10.094314+00:00 34598.062 status 1204 {"policy_version": 6, "daily_quota_seconds": 7560, "remaining_seconds": 7560, "used_seconds_today": 0, "clock_tampered": false, "clock_drift_seconds": 0.0, "trusted_utc_iso": "2026-12-28T16:41:10.051115Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "1.065", "last_heartbeat_utc": "2026-12-28T16:41:02Z", "sqlite": 6, "dns_rcode": 3}

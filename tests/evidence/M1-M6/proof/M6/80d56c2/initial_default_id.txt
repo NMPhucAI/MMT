@@ -1,0 +1,10 @@
+abcdef
+SHA256 hash of ..\M680d56c2.zip:
+60d89eeae25d38eafc37c3bf96f1b40d3f772830a25691a3e5c795c9ec980c11
+CertUtil: -hashfile command completed successfully.
+Chu k\u1ef3 \u0111\u1ed3ng b\u1ed9 g\u1eb7p l\u1ed7i c� th\u1ec3 ph\u1ee5c h\u1ed3i: Truy c\u1eadp b\u1ecb t\u1eeb ch\u1ed1i t\u1ea1i POST /events/batch (HTTP 403).
+Chu k\u1ef3 \u0111\u1ed3ng b\u1ed9 g\u1eb7p l\u1ed7i c� th\u1ec3 ph\u1ee5c h\u1ed3i: Truy c\u1eadp b\u1ecb t\u1eeb ch\u1ed1i t\u1ea1i POST /events/batch (HTTP 403).
+1 2026-12-29T01:22:00Z wall_offset_hours 0 drift 0.6689150333404541 tamper False anchor_delta 0.0 remaining 5400 -> 5398
+2 2026-12-29T01:22:02Z wall_offset_hours -3 drift -10799.318674087524 tamper True anchor_delta 0.016 remaining 5398 -> 5396
+3 2026-12-29T01:22:04Z wall_offset_hours 0 drift 0.6997249126434326 tamper False anchor_delta 0.0 remaining 5396 -> 5394
+PASS 3/3 UTC updates, simulated rollback detected, quota decreased, recovery verified

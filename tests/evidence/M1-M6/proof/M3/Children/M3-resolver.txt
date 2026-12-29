@@ -1,0 +1,31 @@
+2026-12-29T07:25:45.9290730+00:00
+ogk-child-pc\children
+
+Name      SessionId   Id
+----      ---------   --
+OGK-Agent         0 8792
+OGK-Agent         4 9524
+
+
+
+
+Name              : {.}
+GenericDNSServers : 127.0.0.1
+Comment           : OGK Family DNS 38010841-2287-4141-a241-44714cbaaded
+
+
+
+Windows resolver www.google.com 216.239.38.120,2001:4860:4802:32::78
+Windows resolver forcesafesearch.google.com 216.239.38.120,2001:4860:4802:32::78
+Windows resolver example.org 172.66.157.237,104.20.26.136,2606:4700:10::6814:1a88,2606:4700:10::ac42:9ded
+Windows resolver www.bing.com 150.171.28.16,150.171.27.16,2620:1ec:33::16,2620:1ec:33:1::16
+Windows resolver strict.bing.com 150.171.28.16,150.171.27.16,2620:1ec:33::16,2620:1ec:33:1::16
+Server:  UnKnown
+Address:  127.0.0.1
+
+Name:    forcesafesearch.google.com
+Address:  216.239.38.120
+Aliases:  www.google.com
+
+Non-authoritative answer:
+

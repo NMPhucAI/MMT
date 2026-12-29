@@ -1,0 +1,27 @@
+2026-12-29T07:26:24.8304806+00:00
+ogk-child-pc\children
+OGK-Child-PC
+Microsoft Windows NT 10.0.26100.0
+Admin=False
+
+Name      SessionId   Id StartTime            
+----      ---------   -- ---------            
+explorer          4 2808 12/29/2026 7:24:32 AM
+OGK-Agent         0 8792                      
+OGK-Agent         4 9524 12/29/2026 7:24:37 AM
+
+
+Tailscale DNS=fec0:0:0:ffff::1%1,fec0:0:0:ffff::2%1,fec0:0:0:ffff::3%1
+Ethernet DNS=168.63.129.16
+Loopback Pseudo-Interface 1 DNS=fec0:0:0:ffff::1%1,fec0:0:0:ffff::2%1,fec0:0:0:ffff::3%1
+9B6B85B8821F6689133008C5BB2EFEBA7000D97B5DF8F51D16390D1E48DD5F14
+
+  UDP    127.0.0.1:53           *:*                                    8792
+SERVICE_STOP denied error=5
+Session=0 pid=8792 PROCESS_TERMINATE denied error=5
+Session=4 pid=9524 PROCESS_TERMINATE granted
+SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{A0001232-F3D3-4D53-8493-3C7E4DA90A65} SetValue: Requested registry access is not allowed.
+SYSTEM\CurrentControlSet\Services\Dnscache\Parameters\DnsPolicyConfig SetValue: Requested registry access is not allowed.
+Access checks only. No termination, registry write or service stop requested.
+
+

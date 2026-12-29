@@ -1,0 +1,28 @@
+2026-12-29T07:30:11.8806014+00:00
+ogk-child-pc\children
+OGK-Child-PC
+
+Name      SessionId   Id
+----      ---------   --
+explorer          4 2808
+OGK-Agent         0 8792
+OGK-Agent         4 9524
+
+
+
+
+Current WinHTTP proxy settings:
+
+    Direct access (no proxy server).
+
+Name     Enabled
+----     -------
+Children    True
+OGKAdmin    True
+Tailscale
+Ethernet
+Loopback Pseudo-Interface 1
+User proxy enabled=0
+proxy variables=0
+
+

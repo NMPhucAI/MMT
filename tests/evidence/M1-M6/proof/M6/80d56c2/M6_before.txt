@@ -1,0 +1,23 @@
+agent
+browser-events.json
+capture.ps1
+chrome-win64
+chrome.zip
+dashboard
+M1.pcapng
+m3_net.py
+m6_check.py
+profile
+server
+show.ps1
+src.zip
+tests
+trial
+trial.zip
+windows
+wire2.png
+wire4.png
+wire6.png
+Heartbeat 1 2026-12-29T01:19:54Z SQLite drift 0.823 sync_server_time calls 0
+Heartbeat 2 2026-12-29T01:19:54Z SQLite drift 0.829 sync_server_time calls 0
+Clock forwarded to TimeEnforcer: False

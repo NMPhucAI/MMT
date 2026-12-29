@@ -1,0 +1,11 @@
+abcdef
+SHA256 hash of ..\M680d56c2.zip:
+60d89eeae25d38eafc37c3bf96f1b40d3f772830a25691a3e5c795c9ec980c11
+CertUtil: -hashfile command completed successfully.
+events EventFlushResult(batches_sent=0, events_attempted=0, accepted_count=0, deduplicated_count=0, acked_count=0)
+1 2026-12-29T01:22:48Z wall_offset_hours 0 drift 0.7936539649963379 tamper False anchor_delta 0.0 remaining 5400 -> 5398
+events EventFlushResult(batches_sent=1, events_attempted=1, accepted_count=1, deduplicated_count=0, acked_count=1)
+2 2026-12-29T01:22:50Z wall_offset_hours -3 drift -10799.19767999649 tamper True anchor_delta 0.016 remaining 5398 -> 5396
+events EventFlushResult(batches_sent=0, events_attempted=0, accepted_count=0, deduplicated_count=0, acked_count=0)
+3 2026-12-29T01:22:52Z wall_offset_hours 0 drift 0.8135290145874023 tamper False anchor_delta 0.0 remaining 5396 -> 5394
+PASS 3/3 UTC updates, simulated rollback detected, quota decreased, recovery verified

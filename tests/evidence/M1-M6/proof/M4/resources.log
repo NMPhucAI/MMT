@@ -1,0 +1,8 @@
+facebook.com NXDOMAIN
+use-application-dns.net NXDOMAIN
+dns.google NXDOMAIN
+cloudflare-dns.com NXDOMAIN
+Worker PID 6872 Launcher PID 1272 vCPU 2
+idle CPU% VM, RSS MiB [0.25, 42.85734375]
+load CPU% VM, RSS MiB [48.742, 44.184609375]
+queries 16198 NXDOMAIN 16198

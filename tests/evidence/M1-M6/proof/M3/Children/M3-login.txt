@@ -1,0 +1,55 @@
+2026-12-29T07:25:03.0796441+00:00
+ogk-child-pc\children
+OGK-Child-PC
+Microsoft Windows NT 10.0.26100.0
+Admin=False
+
+Name      SessionId   Id StartTime            
+----      ---------   -- ---------            
+explorer          4 2808 12/29/2026 7:24:32 AM
+OGK-Agent         0 8792                      
+OGK-Agent         4 9524 12/29/2026 7:24:37 AM
+
+
+Tailscale DNS=fec0:0:0:ffff::1%1,fec0:0:0:ffff::2%1,fec0:0:0:ffff::3%1
+Ethernet DNS=168.63.129.16
+Loopback Pseudo-Interface 1 DNS=fec0:0:0:ffff::1%1,fec0:0:0:ffff::2%1,fec0:0:0:ffff::3%1
+9B6B85B8821F6689133008C5BB2EFEBA7000D97B5DF8F51D16390D1E48DD5F14
+
+Non-authoritative answer:
+
+Server:  UnKnown
+Address:  168.63.129.16
+
+Name:    www.google.com
+Addresses:  2001:4860:482d:7700::
+	  2001:4860:4827:7700::
+	  2001:4860:4828:7700::
+	  2001:4860:482c:7700::
+	  2001:4860:482b:7700::
+	  2001:4860:4829:7700::
+	  2001:4860:4826:7700::
+	  2001:4860:482a:7700::
+	  142.251.150.119
+	  142.251.153.119
+	  142.251.157.119
+	  142.251.152.119
+	  142.251.151.119
+	  142.251.154.119
+	  142.251.155.119
+	  142.251.156.119
+
+Non-authoritative answer:
+
+Server:  UnKnown
+Address:  168.63.129.16
+
+Name:    example.org
+Addresses:  2606:4700:10::ac42:9ded
+	  2606:4700:10::6814:1a88
+	  104.20.26.136
+	  172.66.157.237
+
+  UDP    127.0.0.1:53           *:*                                    8792
+
+

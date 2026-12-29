@@ -1,0 +1,35 @@
+[SC] CreateService SUCCESS
+[SC] ChangeServiceConfig2 SUCCESS
+[SC] ChangeServiceConfig2 SUCCESS
+[SC] QueryServiceConfig SUCCESS
+
+SERVICE_NAME: OGKAgent
+        TYPE               : 10  WIN32_OWN_PROCESS 
+        START_TYPE         : 3   DEMAND_START
+        ERROR_CONTROL      : 1   NORMAL
+        BINARY_PATH_NAME   : "C:\Users\azureuser\AppData\Local\Programs\Python\Python312\python.exe" -I "C:\Users\azureuser\Desktop\MainLab_8d4c77b/vm.py" host
+        LOAD_ORDER_GROUP   : 
+        TAG                : 0
+        DISPLAY_NAME       : OGK Child Companion - M56 lab
+        DEPENDENCIES       : 
+        SERVICE_START_NAME : LocalSystem
+[SC] QueryServiceConfig2 SUCCESS
+
+SERVICE_NAME: OGKAgent
+        RESET_PERIOD (in seconds)    : 86400
+        REBOOT_MESSAGE               : 
+        COMMAND_LINE                 : 
+        FAILURE_ACTIONS              : RESTART -- Delay = 5000 milliseconds.
+                                       RESTART -- Delay = 5000 milliseconds.
+                                       RESTART -- Delay = 10000 milliseconds.
+
+
+TaskName     State
+--------     -----
+OGKLab56Tray Ready
+                  
+OGKLab56Tray ...ng
+                  
+2026-12-28T16:37:45.817284+00:00 34393.781 status 172 {"policy_version": 1, "daily_quota_seconds": 5400, "remaining_seconds": 5400, "used_seconds_today": 0, "clock_tampered": false, "clock_drift_seconds": -0.01, "trusted_utc_iso": "2026-12-28T16:37:45.789970Z", "tray_healthy": true, "phase": "active", "last_clock_drift_sec": "0.576", "last_heartbeat_utc": "2026-12-28T16:37:37Z", "sqlite": 1, "dns_rcode": 0}
+
+

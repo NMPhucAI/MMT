@@ -1,0 +1,17 @@
+2026-12-29T07:27:12.3293208+00:00
+ogk-child-pc\children
+
+Name      SessionId   Id
+----      ---------   --
+OGK-Agent         0 8792
+OGK-Agent         4 9524
+
+
+DoH by provider name: example.org A
+curl: (6) Could not resolve host: dns.google
+curl exit=6
+HTTPS HEAD direct IP (no redirect)
+status=301 remote=1.1.1.1 verify=0curl exit=0
+DoT TLS 853: example.org A
+TLS authenticated=True
+response id matched=True rcode=0 answers=2

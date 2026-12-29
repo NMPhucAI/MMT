@@ -1,0 +1,8 @@
+2026-12-29T07:18:14.5346670+00:00
+ogk-child-pc\children
+AdminGroup=False
+NetworkConfigurationOperators=False
+UsersGroup=True
+Ethernet DNS=168.63.129.16
+DNS registry SetValue handle: Requested registry access is not allowed.
+TLS verify=0 HTTPS status=404

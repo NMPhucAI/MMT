@@ -1,0 +1,49 @@
+2026-12-29T07:32:44.6738623+00:00
+ogk-child-pc\children
+Admin proof from public documents
+Children control
+example.org 172.66.157.237,104.20.26.136,2606:4700:10::6814:1a88,2606:4700:10::ac42:9ded
+facebook.com No such host is known
+www.google.com 216.239.38.120,2001:4860:4802:32::78
+ USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+ children              rdp-tcp#0           4  Active          .  12/29/2026 7:24 AM
+ ogkadmin              rdp-tcp#1           5  Active          .  12/29/2026 7:31 AM
+
+Name      SessionId   Id
+----      ---------   --
+OGK-Agent         0 8792
+OGK-Agent         4 9524
+
+
+Get-Content : Access is denied
+
+At line:5 char:1
+
++ Get-Content -LiteralPath "$env:PUBLIC\Documents\OGK-M3-S5.txt" -Total ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : PermissionDenied: (C:\Users\Public\Documents\OGK-M3-S5.txt:String) [Get-Content], Unauth 
+
+   orizedAccessException
+
+    + FullyQualifiedErrorId : ItemExistsUnauthorizedAccessError,Microsoft.PowerShell.Commands.GetContentCommand
+
+ 
+
+Get-Content : Cannot find path 'C:\Users\Public\Documents\OGK-M3-S5.txt' because it does not exist.
+
+At line:5 char:1
+
++ Get-Content -LiteralPath "$env:PUBLIC\Documents\OGK-M3-S5.txt" -Total ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : ObjectNotFound: (C:\Users\Public\Documents\OGK-M3-S5.txt:String) [Get-Content], ItemNotF 
+
+   oundException
+
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.GetContentCommand
+
+ 
+
